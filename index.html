@@ -185,22 +185,22 @@
     }
 
     .form-group {
-      margin-bottom: 16px;
+      margin-bottom: 18px;
     }
 
     .form-label {
       display: block;
       font-weight: bold;
-      font-size: 0.92rem;
+      font-size: 0.95rem;
       margin-bottom: 6px;
       color: #2c3e50;
     }
 
     .form-hint {
       display: block;
-      font-size: 0.78rem;
-      color: #7f8c8d;
-      margin-bottom: 6px;
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-bottom: 8px;
     }
 
     .form-control {
@@ -233,40 +233,34 @@
       border-color: var(--color-green);
     }
 
-    .respi-cards-list {
+    .respi-stack {
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 18px;
     }
 
-    .respi-card {
-      border: 1.5px solid #cbd5e1;
-      border-radius: 10px;
-      padding: 12px;
-      background: #f8fafc;
+    .respi-block {
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
     }
 
-    .respi-card-header {
+    .respi-block:first-child {
+      padding-top: 4px;
+      border-top: none;
+    }
+
+    .respi-check-header {
       display: flex;
       align-items: center;
       gap: 10px;
-      font-weight: 700;
+      font-weight: bold;
+      font-size: 0.96rem;
       color: var(--secondary-color);
-      margin-bottom: 10px;
+      margin-bottom: 12px;
     }
 
-    .respi-card-fields {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: 10px;
-    }
-
-    .respi-mini-label {
-      display: block;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: #475569;
-      margin-bottom: 4px;
+    .sub-field {
+      margin-top: 10px;
     }
 
     .role-toggle-group {
@@ -511,19 +505,19 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">Respirateurs, N° de lot et Date de péremption</label>
-          <span class="form-hint" id="respi-hint"></span>
-
-          <!-- SSPI Nord-NORD : liste fixe des 3 respirateurs avec lot & péremption dédiés -->
-          <div id="fixed-respi-container" class="respi-cards-list" style="display: none;"></div>
-
-          <!-- SSPI Nord et SSPI Sud : jusqu'à 5 respirateurs mobiles avec lot & péremption dédiés -->
-          <div id="mobile-respi-container" class="respi-cards-list" style="display: none;"></div>
+          <label class="form-label" for="input-ref-tuyaux">Référence Tuyaux (fixe)</label>
+          <input type="text" id="input-ref-tuyaux" class="form-control" value="MP00349 (Dräger)" readonly required>
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="input-ref-tuyaux">Référence Tuyaux (fixe)</label>
-          <input type="text" id="input-ref-tuyaux" class="form-control" value="MP00349 (Dräger)" readonly required>
+          <label class="form-label">Numéro d'inventaire Biomed du respi</label>
+          <span class="form-hint" id="respi-hint"></span>
+
+          <!-- SSPI Nord-NORD : liste fixe des 3 respirateurs -->
+          <div id="fixed-respi-container" class="respi-stack" style="display: none;"></div>
+
+          <!-- SSPI Nord et SSPI Sud : jusqu'à 5 respirateurs mobiles -->
+          <div id="mobile-respi-container" class="respi-stack" style="display: none;"></div>
         </div>
 
         <div class="form-group">
@@ -669,13 +663,72 @@
       renderRespiInputsForRoom(room);
     }
 
+    function createLotAndPeremptionFields(lotId, perempId) {
+      const wrapper = document.createElement('div');
+
+      const lotGroup = document.createElement('div');
+      lotGroup.className = 'sub-field';
+
+      const lotLabel = document.createElement('label');
+      lotLabel.className = 'form-label';
+      lotLabel.htmlFor = lotId;
+      lotLabel.innerText = 'Numéro de lot';
+
+      const lotHint = document.createElement('span');
+      lotHint.className = 'form-hint';
+      lotHint.innerText = 'Format attendu : 4 chiffres, 4 chiffres, 2 chiffres (ex : 1111,2222,33)';
+
+      const lotInput = document.createElement('input');
+      lotInput.type = 'text';
+      lotInput.id = lotId;
+      lotInput.className = 'form-control';
+      lotInput.placeholder = '1111,2222,33';
+      lotInput.maxLength = 12;
+      lotInput.inputMode = 'numeric';
+      lotInput.oninput = function() { formatLotInput(this); };
+
+      lotGroup.appendChild(lotLabel);
+      lotGroup.appendChild(lotHint);
+      lotGroup.appendChild(lotInput);
+
+      const perempGroup = document.createElement('div');
+      perempGroup.className = 'sub-field';
+
+      const perempLabel = document.createElement('label');
+      perempLabel.className = 'form-label';
+      perempLabel.htmlFor = perempId;
+      perempLabel.innerText = 'Date de péremption tuyaux';
+
+      const perempHint = document.createElement('span');
+      perempHint.className = 'form-hint';
+      perempHint.innerText = 'Format : MM-AAAA (ex : 03-2028)';
+
+      const perempInput = document.createElement('input');
+      perempInput.type = 'text';
+      perempInput.id = perempId;
+      perempInput.className = 'form-control';
+      perempInput.placeholder = 'MM-AAAA';
+      perempInput.maxLength = 7;
+      perempInput.inputMode = 'numeric';
+      perempInput.oninput = function() { formatPeremptionInput(this); };
+
+      perempGroup.appendChild(perempLabel);
+      perempGroup.appendChild(perempHint);
+      perempGroup.appendChild(perempInput);
+
+      wrapper.appendChild(lotGroup);
+      wrapper.appendChild(perempGroup);
+
+      return { wrapper, lotInput, perempInput };
+    }
+
     function renderRespiInputsForRoom(room) {
       const fixedContainer = document.getElementById('fixed-respi-container');
       const mobileContainer = document.getElementById('mobile-respi-container');
       const hintEl = document.getElementById('respi-hint');
 
       if (room === "SSPI Nord-NORD") {
-        hintEl.innerText = "Cochez les respirateurs concernés et saisissez leur N° de lot (1111,2222,33) et péremption (MM-AAAA).";
+        hintEl.innerText = "Liste fixe des 3 respirateurs de SSPI Nord-NORD (cochez ceux concernés).";
         fixedContainer.style.display = 'flex';
         mobileContainer.style.display = 'none';
         fixedContainer.innerHTML = "";
@@ -685,11 +738,11 @@
           const lotId = `fixed-respi-lot-${idx}`;
           const perempId = `fixed-respi-peremp-${idx}`;
 
-          const card = document.createElement('div');
-          card.className = 'respi-card';
+          const block = document.createElement('div');
+          block.className = 'respi-block';
 
           const header = document.createElement('div');
-          header.className = 'respi-card-header';
+          header.className = 'respi-check-header';
 
           const cb = document.createElement('input');
           cb.type = 'checkbox';
@@ -706,55 +759,20 @@
           header.appendChild(cb);
           header.appendChild(label);
 
-          const fields = document.createElement('div');
-          fields.className = 'respi-card-fields';
-
-          const lotWrap = document.createElement('div');
-          const lotLbl = document.createElement('label');
-          lotLbl.className = 'respi-mini-label';
-          lotLbl.htmlFor = lotId;
-          lotLbl.innerText = 'N° de lot (4,4,2)';
-          const lotInp = document.createElement('input');
-          lotInp.type = 'text';
-          lotInp.id = lotId;
-          lotInp.className = 'form-control';
-          lotInp.placeholder = '1111,2222,33';
-          lotInp.maxLength = 12;
-          lotInp.inputMode = 'numeric';
-          lotInp.oninput = function() { formatLotInput(this); };
-          lotWrap.appendChild(lotLbl);
-          lotWrap.appendChild(lotInp);
-
-          const perempWrap = document.createElement('div');
-          const perempLbl = document.createElement('label');
-          perempLbl.className = 'respi-mini-label';
-          perempLbl.htmlFor = perempId;
-          perempLbl.innerText = 'Péremption (MM-AAAA)';
-          const perempInp = document.createElement('input');
-          perempInp.type = 'text';
-          perempInp.id = perempId;
-          perempInp.className = 'form-control';
-          perempInp.placeholder = 'MM-AAAA';
-          perempInp.maxLength = 7;
-          perempInp.inputMode = 'numeric';
-          perempInp.oninput = function() { formatPeremptionInput(this); };
-          perempWrap.appendChild(perempLbl);
-          perempWrap.appendChild(perempInp);
+          const { wrapper, lotInput, perempInput } = createLotAndPeremptionFields(lotId, perempId);
 
           cb.onchange = function() {
             const disabled = !cb.checked;
-            lotInp.disabled = disabled;
-            perempInp.disabled = disabled;
+            lotInput.disabled = disabled;
+            perempInput.disabled = disabled;
           };
 
-          fields.appendChild(lotWrap);
-          fields.appendChild(perempWrap);
-          card.appendChild(header);
-          card.appendChild(fields);
-          fixedContainer.appendChild(card);
+          block.appendChild(header);
+          block.appendChild(wrapper);
+          fixedContainer.appendChild(block);
         });
       } else {
-        hintEl.innerText = "Jusqu'à 5 respirateurs mobiles pour " + room + " (le 1er est obligatoire) avec lot et péremption dédiés.";
+        hintEl.innerText = "Jusqu'à 5 respirateurs mobiles pour " + room + " (le 1er emplacement est obligatoire).";
         fixedContainer.style.display = 'none';
         mobileContainer.style.display = 'flex';
         mobileContainer.innerHTML = "";
@@ -764,26 +782,19 @@
           const lotId = `mobile-respi-lot-${i}`;
           const perempId = `mobile-respi-peremp-${i}`;
 
-          const card = document.createElement('div');
-          card.className = 'respi-card';
-
-          const header = document.createElement('div');
-          header.className = 'respi-card-header';
-          header.innerText = i === 0
-            ? `Respirateur ${i + 1} (obligatoire)`
-            : `Respirateur ${i + 1} (optionnel)`;
+          const block = document.createElement('div');
+          block.className = 'respi-block';
 
           const sel = document.createElement('select');
           sel.className = 'form-control';
           sel.id = selId;
-          sel.style.marginBottom = '10px';
           if (i === 0) sel.required = true;
 
           const defaultOpt = document.createElement('option');
           defaultOpt.value = "";
           defaultOpt.innerText = i === 0
-            ? "-- Sélectionner un respirateur --"
-            : "-- Aucun respirateur --";
+            ? "-- Respirateur 1 (obligatoire) --"
+            : `-- Respirateur ${i + 1} (optionnel) --`;
           sel.appendChild(defaultOpt);
 
           mobileRespiList.forEach(item => {
@@ -793,47 +804,11 @@
             sel.appendChild(opt);
           });
 
-          const fields = document.createElement('div');
-          fields.className = 'respi-card-fields';
+          const { wrapper } = createLotAndPeremptionFields(lotId, perempId);
 
-          const lotWrap = document.createElement('div');
-          const lotLbl = document.createElement('label');
-          lotLbl.className = 'respi-mini-label';
-          lotLbl.htmlFor = lotId;
-          lotLbl.innerText = 'N° de lot (4,4,2)';
-          const lotInp = document.createElement('input');
-          lotInp.type = 'text';
-          lotInp.id = lotId;
-          lotInp.className = 'form-control';
-          lotInp.placeholder = '1111,2222,33';
-          lotInp.maxLength = 12;
-          lotInp.inputMode = 'numeric';
-          lotInp.oninput = function() { formatLotInput(this); };
-          lotWrap.appendChild(lotLbl);
-          lotWrap.appendChild(lotInp);
-
-          const perempWrap = document.createElement('div');
-          const perempLbl = document.createElement('label');
-          perempLbl.className = 'respi-mini-label';
-          perempLbl.htmlFor = perempId;
-          perempLbl.innerText = 'Péremption (MM-AAAA)';
-          const perempInp = document.createElement('input');
-          perempInp.type = 'text';
-          perempInp.id = perempId;
-          perempInp.className = 'form-control';
-          perempInp.placeholder = 'MM-AAAA';
-          perempInp.maxLength = 7;
-          perempInp.inputMode = 'numeric';
-          perempInp.oninput = function() { formatPeremptionInput(this); };
-          perempWrap.appendChild(perempLbl);
-          perempWrap.appendChild(perempInp);
-
-          fields.appendChild(lotWrap);
-          fields.appendChild(perempWrap);
-          card.appendChild(header);
-          card.appendChild(sel);
-          card.appendChild(fields);
-          mobileContainer.appendChild(card);
+          block.appendChild(sel);
+          block.appendChild(wrapper);
+          mobileContainer.appendChild(block);
         }
       }
     }
