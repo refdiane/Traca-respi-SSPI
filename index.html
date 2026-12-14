@@ -233,27 +233,40 @@
       border-color: var(--color-green);
     }
 
-    .fixed-respi-list {
+    .respi-cards-list {
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      gap: 12px;
     }
 
-    .fixed-respi-item {
+    .respi-card {
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 12px;
+      background: #f8fafc;
+    }
+
+    .respi-card-header {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 10px 12px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      background: #f8fafc;
-      font-weight: 600;
+      font-weight: 700;
+      color: var(--secondary-color);
+      margin-bottom: 10px;
     }
 
-    .mobile-respi-slots {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    .respi-card-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+
+    .respi-mini-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 4px;
     }
 
     .role-toggle-group {
@@ -498,31 +511,19 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">Numéro d'inventaire Biomed du respi</label>
+          <label class="form-label">Respirateurs, N° de lot et Date de péremption</label>
           <span class="form-hint" id="respi-hint"></span>
 
-          <!-- SSPI Nord-NORD : liste fixe des 3 respirateurs -->
-          <div id="fixed-respi-container" class="fixed-respi-list" style="display: none;"></div>
+          <!-- SSPI Nord-NORD : liste fixe des 3 respirateurs avec lot & péremption dédiés -->
+          <div id="fixed-respi-container" class="respi-cards-list" style="display: none;"></div>
 
-          <!-- SSPI Nord et SSPI Sud : jusqu'à 5 respirateurs mobiles -->
-          <div id="mobile-respi-container" class="mobile-respi-slots" style="display: none;"></div>
+          <!-- SSPI Nord et SSPI Sud : jusqu'à 5 respirateurs mobiles avec lot & péremption dédiés -->
+          <div id="mobile-respi-container" class="respi-cards-list" style="display: none;"></div>
         </div>
 
         <div class="form-group">
           <label class="form-label" for="input-ref-tuyaux">Référence Tuyaux (fixe)</label>
           <input type="text" id="input-ref-tuyaux" class="form-control" value="MP00349 (Dräger)" readonly required>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="input-lot">Numéro de lot</label>
-          <span class="form-hint">Format attendu : 4 chiffres, 4 chiffres, 2 chiffres (ex : 1111,2222,33)</span>
-          <input type="text" id="input-lot" class="form-control" placeholder="1111,2222,33" maxlength="12" inputmode="numeric" oninput="formatLotInput(this)" required>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="input-peremption">Date de péremption tuyaux</label>
-          <span class="form-hint">Format : MM-AAAA (ex : 03-2028)</span>
-          <input type="text" id="input-peremption" class="form-control" placeholder="MM-AAAA" maxlength="7" inputmode="numeric" oninput="formatPeremptionInput(this)" required>
         </div>
 
         <div class="form-group">
@@ -674,49 +675,115 @@
       const hintEl = document.getElementById('respi-hint');
 
       if (room === "SSPI Nord-NORD") {
-        hintEl.innerText = "Liste fixe des 3 respirateurs de SSPI Nord-NORD (cochez ceux concernés).";
+        hintEl.innerText = "Cochez les respirateurs concernés et saisissez leur N° de lot (1111,2222,33) et péremption (MM-AAAA).";
         fixedContainer.style.display = 'flex';
         mobileContainer.style.display = 'none';
         fixedContainer.innerHTML = "";
 
         fixedNordNordList.forEach((respi, idx) => {
-          const id = `fixed-respi-${idx}`;
-          const row = document.createElement('label');
-          row.className = 'fixed-respi-item';
-          row.htmlFor = id;
+          const cbId = `fixed-respi-cb-${idx}`;
+          const lotId = `fixed-respi-lot-${idx}`;
+          const perempId = `fixed-respi-peremp-${idx}`;
+
+          const card = document.createElement('div');
+          card.className = 'respi-card';
+
+          const header = document.createElement('div');
+          header.className = 'respi-card-header';
 
           const cb = document.createElement('input');
           cb.type = 'checkbox';
-          cb.id = id;
+          cb.id = cbId;
           cb.value = respi;
           cb.checked = true;
           cb.style.width = '18px';
           cb.style.height = '18px';
 
-          const span = document.createElement('span');
-          span.innerText = respi;
+          const label = document.createElement('label');
+          label.htmlFor = cbId;
+          label.innerText = respi;
 
-          row.appendChild(cb);
-          row.appendChild(span);
-          fixedContainer.appendChild(row);
+          header.appendChild(cb);
+          header.appendChild(label);
+
+          const fields = document.createElement('div');
+          fields.className = 'respi-card-fields';
+
+          const lotWrap = document.createElement('div');
+          const lotLbl = document.createElement('label');
+          lotLbl.className = 'respi-mini-label';
+          lotLbl.htmlFor = lotId;
+          lotLbl.innerText = 'N° de lot (4,4,2)';
+          const lotInp = document.createElement('input');
+          lotInp.type = 'text';
+          lotInp.id = lotId;
+          lotInp.className = 'form-control';
+          lotInp.placeholder = '1111,2222,33';
+          lotInp.maxLength = 12;
+          lotInp.inputMode = 'numeric';
+          lotInp.oninput = function() { formatLotInput(this); };
+          lotWrap.appendChild(lotLbl);
+          lotWrap.appendChild(lotInp);
+
+          const perempWrap = document.createElement('div');
+          const perempLbl = document.createElement('label');
+          perempLbl.className = 'respi-mini-label';
+          perempLbl.htmlFor = perempId;
+          perempLbl.innerText = 'Péremption (MM-AAAA)';
+          const perempInp = document.createElement('input');
+          perempInp.type = 'text';
+          perempInp.id = perempId;
+          perempInp.className = 'form-control';
+          perempInp.placeholder = 'MM-AAAA';
+          perempInp.maxLength = 7;
+          perempInp.inputMode = 'numeric';
+          perempInp.oninput = function() { formatPeremptionInput(this); };
+          perempWrap.appendChild(perempLbl);
+          perempWrap.appendChild(perempInp);
+
+          cb.onchange = function() {
+            const disabled = !cb.checked;
+            lotInp.disabled = disabled;
+            perempInp.disabled = disabled;
+          };
+
+          fields.appendChild(lotWrap);
+          fields.appendChild(perempWrap);
+          card.appendChild(header);
+          card.appendChild(fields);
+          fixedContainer.appendChild(card);
         });
       } else {
-        hintEl.innerText = "Jusqu'à 5 respirateurs mobiles pour " + room + " (le 1er emplacement est obligatoire).";
+        hintEl.innerText = "Jusqu'à 5 respirateurs mobiles pour " + room + " (le 1er est obligatoire) avec lot et péremption dédiés.";
         fixedContainer.style.display = 'none';
         mobileContainer.style.display = 'flex';
         mobileContainer.innerHTML = "";
 
         for (let i = 0; i < 5; i++) {
+          const selId = `mobile-respi-sel-${i}`;
+          const lotId = `mobile-respi-lot-${i}`;
+          const perempId = `mobile-respi-peremp-${i}`;
+
+          const card = document.createElement('div');
+          card.className = 'respi-card';
+
+          const header = document.createElement('div');
+          header.className = 'respi-card-header';
+          header.innerText = i === 0
+            ? `Respirateur ${i + 1} (obligatoire)`
+            : `Respirateur ${i + 1} (optionnel)`;
+
           const sel = document.createElement('select');
-          sel.className = 'form-control mobile-respi-select';
-          sel.id = `mobile-respi-${i}`;
+          sel.className = 'form-control';
+          sel.id = selId;
+          sel.style.marginBottom = '10px';
           if (i === 0) sel.required = true;
 
           const defaultOpt = document.createElement('option');
           defaultOpt.value = "";
           defaultOpt.innerText = i === 0
-            ? "-- Respirateur 1 (obligatoire) --"
-            : `-- Respirateur ${i + 1} (optionnel) --`;
+            ? "-- Sélectionner un respirateur --"
+            : "-- Aucun respirateur --";
           sel.appendChild(defaultOpt);
 
           mobileRespiList.forEach(item => {
@@ -726,7 +793,47 @@
             sel.appendChild(opt);
           });
 
-          mobileContainer.appendChild(sel);
+          const fields = document.createElement('div');
+          fields.className = 'respi-card-fields';
+
+          const lotWrap = document.createElement('div');
+          const lotLbl = document.createElement('label');
+          lotLbl.className = 'respi-mini-label';
+          lotLbl.htmlFor = lotId;
+          lotLbl.innerText = 'N° de lot (4,4,2)';
+          const lotInp = document.createElement('input');
+          lotInp.type = 'text';
+          lotInp.id = lotId;
+          lotInp.className = 'form-control';
+          lotInp.placeholder = '1111,2222,33';
+          lotInp.maxLength = 12;
+          lotInp.inputMode = 'numeric';
+          lotInp.oninput = function() { formatLotInput(this); };
+          lotWrap.appendChild(lotLbl);
+          lotWrap.appendChild(lotInp);
+
+          const perempWrap = document.createElement('div');
+          const perempLbl = document.createElement('label');
+          perempLbl.className = 'respi-mini-label';
+          perempLbl.htmlFor = perempId;
+          perempLbl.innerText = 'Péremption (MM-AAAA)';
+          const perempInp = document.createElement('input');
+          perempInp.type = 'text';
+          perempInp.id = perempId;
+          perempInp.className = 'form-control';
+          perempInp.placeholder = 'MM-AAAA';
+          perempInp.maxLength = 7;
+          perempInp.inputMode = 'numeric';
+          perempInp.oninput = function() { formatPeremptionInput(this); };
+          perempWrap.appendChild(perempLbl);
+          perempWrap.appendChild(perempInp);
+
+          fields.appendChild(lotWrap);
+          fields.appendChild(perempWrap);
+          card.appendChild(header);
+          card.appendChild(sel);
+          card.appendChild(fields);
+          mobileContainer.appendChild(card);
         }
       }
     }
@@ -812,14 +919,75 @@
       });
     }
 
-    function getSelectedRespiratorsForRoom(room) {
+    function collectRespiratorEntries(room) {
+      const entries = [];
+      const seenRespi = new Set();
+
       if (room === "SSPI Nord-NORD") {
-        return Array.from(document.querySelectorAll('#fixed-respi-container input[type="checkbox"]:checked'))
-          .map(cb => cb.value);
+        for (let idx = 0; idx < fixedNordNordList.length; idx++) {
+          const cb = document.getElementById(`fixed-respi-cb-${idx}`);
+          const lotInp = document.getElementById(`fixed-respi-lot-${idx}`);
+          const perempInp = document.getElementById(`fixed-respi-peremp-${idx}`);
+          if (!cb || !cb.checked) continue;
+
+          const respi = cb.value;
+          const lot = (lotInp ? lotInp.value : "").trim();
+          const peremption = (perempInp ? perempInp.value : "").trim();
+
+          if (!/^\d{4},\d{4},\d{2}$/.test(lot)) {
+            return { error: `N° de lot invalide pour ${respi} (attendu : 4,4,2 chiffres).`, focusEl: lotInp };
+          }
+          if (!/^(0[1-9]|1[0-2])-20\d{2}$/.test(peremption)) {
+            return { error: `Péremption invalide pour ${respi} (attendu : MM-AAAA).`, focusEl: perempInp };
+          }
+          if (isPeremptionExpired(peremption)) {
+            return { error: `La péremption (${peremption}) est dépassée pour ${respi}.`, focusEl: perempInp };
+          }
+
+          entries.push({ respi, lot, peremption });
+        }
+
+        if (entries.length === 0) {
+          return { error: "Veuillez cocher au moins un respirateur pour SSPI Nord-NORD." };
+        }
+        return { entries };
       }
-      const selects = Array.from(document.querySelectorAll('#mobile-respi-container select'));
-      const chosen = selects.map(s => s.value).filter(v => v !== "");
-      return [...new Set(chosen)];
+
+      for (let i = 0; i < 5; i++) {
+        const sel = document.getElementById(`mobile-respi-sel-${i}`);
+        const lotInp = document.getElementById(`mobile-respi-lot-${i}`);
+        const perempInp = document.getElementById(`mobile-respi-peremp-${i}`);
+        const respi = sel ? sel.value : "";
+
+        if (!respi) {
+          if (i === 0) {
+            return { error: "Veuillez sélectionner le 1er respirateur.", focusEl: sel };
+          }
+          continue;
+        }
+
+        if (seenRespi.has(respi)) {
+          return { error: `Le respirateur "${respi}" est sélectionné plusieurs fois.`, focusEl: sel };
+        }
+        seenRespi.add(respi);
+
+        const lot = (lotInp ? lotInp.value : "").trim();
+        const peremption = (perempInp ? perempInp.value : "").trim();
+
+        if (!/^\d{4},\d{4},\d{2}$/.test(lot)) {
+          return { error: `N° de lot invalide pour ${respi} (attendu : 4,4,2 chiffres).`, focusEl: lotInp };
+        }
+        if (!/^(0[1-9]|1[0-2])-20\d{2}$/.test(peremption)) {
+          return { error: `Péremption invalide pour ${respi} (attendu : MM-AAAA).`, focusEl: perempInp };
+        }
+        if (isPeremptionExpired(peremption)) {
+          return { error: `La péremption (${peremption}) est dépassée pour ${respi}.`, focusEl: perempInp };
+        }
+
+        entries.push({ respi, lot, peremption });
+      }
+
+      return { entries };
     }
 
     function submitTracaForm(event) {
@@ -832,36 +1000,17 @@
         return;
       }
 
-      const respirators = getSelectedRespiratorsForRoom(selectedRoom);
-      if (respirators.length === 0) {
-        showFormError("Veuillez sélectionner au moins un respirateur.");
+      const collected = collectRespiratorEntries(selectedRoom);
+      if (collected.error) {
+        showFormError(collected.error);
+        if (collected.focusEl) collected.focusEl.focus();
         return;
       }
 
       const isoDate = document.getElementById('input-date').value;
       const refTuyaux = document.getElementById('input-ref-tuyaux').value.trim() || DEFAULT_REF_TUYAUX;
-      const lot = document.getElementById('input-lot').value.trim();
-      const peremption = document.getElementById('input-peremption').value.trim();
       const tuyauxFiltre = document.getElementById('val-tuyaux-filtre').value;
       const signerName = document.getElementById('select-signature').value;
-
-      if (!/^\d{4},\d{4},\d{2}$/.test(lot)) {
-        showFormError("Le numéro de lot doit comporter 4 chiffres, 4 chiffres, 2 chiffres (ex : 1111,2222,33).");
-        document.getElementById('input-lot').focus();
-        return;
-      }
-
-      if (!/^(0[1-9]|1[0-2])-20\d{2}$/.test(peremption)) {
-        showFormError("La date de péremption doit être au format MM-AAAA (ex : 03-2028).");
-        document.getElementById('input-peremption').focus();
-        return;
-      }
-
-      if (isPeremptionExpired(peremption)) {
-        showFormError("La date de péremption (" + peremption + ") est déjà dépassée.");
-        document.getElementById('input-peremption').focus();
-        return;
-      }
 
       if (!tuyauxFiltre) {
         showFormError("Veuillez répondre Oui ou Non pour Tuyaux / Filtre Machine / Capnomètre / Mapelson.");
@@ -874,12 +1023,12 @@
       }
 
       const formattedDate = formatFrenchDate(isoDate);
-      const rows = respirators.map(respi => ({
+      const rows = collected.entries.map(item => ({
         date: formattedDate,
-        respi: respi,
+        respi: item.respi,
         refTuyaux: refTuyaux,
-        lot: lot,
-        peremption: peremption,
+        lot: item.lot,
+        peremption: item.peremption,
         tuyauxFiltre: tuyauxFiltre,
         sigIde: selectedRole === 'IDE' ? signerName : "",
         sigIade: selectedRole === 'IADE' ? signerName : ""
@@ -922,14 +1071,6 @@
     }
 
     function resetFormAfterSubmit() {
-      const lotInput = document.getElementById('input-lot');
-      lotInput.value = "";
-      lotInput.classList.remove('valid', 'invalid');
-
-      const perempInput = document.getElementById('input-peremption');
-      perempInput.value = "";
-      perempInput.classList.remove('valid', 'invalid');
-
       document.getElementById('val-tuyaux-filtre').value = "";
       document.querySelectorAll('#group-tuyaux-filtre .btn-yesno').forEach(b => {
         b.classList.remove('active-oui', 'active-non');
