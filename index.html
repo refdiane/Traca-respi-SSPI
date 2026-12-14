@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Traça respi SSPI</title>
+
+  <link rel="apple-touch-icon" href="./logo-sspi.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./logo-sspi.png">
+  <link rel="shortcut icon" href="./logo-sspi.png">
+  <link rel="manifest" href='data:application/manifest+json,{"name":"Traça respi SSPI","short_name":"Traça SSPI","start_url":"./","display":"standalone","icons":[{"src":"./logo-sspi.png","sizes":"192x192","type":"image/png"},{"src":"./logo-sspi.png","sizes":"512x512","type":"image/png"}]}'>
+  <meta name="mobile-web-app-title" content="Traça respi SSPI">
+  <meta name="application-name" content="Traça respi SSPI">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <style>
+    :root {
+      --primary-color: #00a8e8;
+      --primary-dark: #007eb0;
+      --secondary-color: #1b365d;
+      --bg-color: #f4f6f8;
+      --card-bg: #ffffff;
+      --text-color: #2c3e50;
+      --color-green: #2ecc71;
+      --color-orange: #f39c12;
+      --color-red: #d93829;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      padding-bottom: 70px;
+    }
+
+    header {
+      background-color: var(--primary-color);
+      color: white;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .app-logo {
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 2px solid #ffffff;
+      background-color: #0d1f3a;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    header h1 {
+      font-size: 1.55rem;
+      margin: 0;
+      text-align: left;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+    }
+
+    header p {
+      font-size: 0.82rem;
+      margin-top: 4px;
+      opacity: 0.98;
+      text-align: left;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    nav.tabs {
+      display: flex;
+      background: #fff;
+      border-bottom: 2px solid #ddd;
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 13px;
+      border: none;
+      background: none;
+      font-size: 0.98rem;
+      font-weight: bold;
+      color: #7f8c8d;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+
+    .tab-btn.active {
+      color: var(--primary-dark);
+      border-bottom-color: var(--primary-color);
+    }
+
+    .tab-content {
+      display: none;
+      padding: 15px;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .step-box {
+      background: var(--card-bg);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 15px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+    }
+
+    .step-title {
+      font-size: 1rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+      text-align: center;
+      background: #eef2f5;
+      padding: 9px;
+      border-radius: 6px;
+      color: var(--secondary-color);
+    }
+
+    .grid-buttons {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    .btn-option {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 13px 10px;
+      border: 2px solid #dce1e7;
+      border-radius: 8px;
+      background: #fff;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .btn-option:hover {
+      border-color: var(--primary-color);
+    }
+
+    .btn-option.selected {
+      border-color: var(--primary-color);
+      background-color: #e6f7fd;
+      color: var(--primary-dark);
+      transform: scale(1.02);
+    }
+
+    .room-banner {
+      background: #fff8e7;
+      border: 2px solid #f39c12;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .room-banner .label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      color: #7f8c8d;
+      font-weight: bold;
+    }
+
+    .room-banner .value {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--secondary-color);
+      margin-top: 2px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-weight: bold;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+      color: #2c3e50;
+    }
+
+    .form-hint {
+      display: block;
+      font-size: 0.78rem;
+      color: #7f8c8d;
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 11px 12px;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: #1e293b;
+    }
+
+    .form-control[readonly] {
+      background-color: #f1f5f9;
+      color: #334155;
+      font-weight: bold;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary-color);
+    }
+
+    .form-control.invalid {
+      border-color: var(--color-red);
+      background-color: #fff5f5;
+    }
+
+    .form-control.valid {
+      border-color: var(--color-green);
+    }
+
+    .fixed-respi-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .fixed-respi-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      font-weight: 600;
+    }
+
+    .mobile-respi-slots {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .role-toggle-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .btn-role {
+      flex: 1;
+      padding: 11px;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+      color: #475569;
+      transition: all 0.15s ease;
+    }
+
+    .btn-role.active {
+      background-color: var(--primary-color);
+      border-color: var(--primary-dark);
+      color: #ffffff;
+    }
+
+    .yesno-group {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-yesno {
+      flex: 1;
+      padding: 12px;
+      border: 2px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+      font-weight: bold;
+      font-size: 0.95rem;
+      cursor: pointer;
+      color: #475569;
+      transition: all 0.15s ease;
+    }
+
+    .btn-yesno.active-oui {
+      background-color: var(--color-green);
+      border-color: #27ae60;
+      color: white;
+    }
+
+    .btn-yesno.active-non {
+      background-color: var(--color-red);
+      border-color: #ad271b;
+      color: white;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      background-color: var(--primary-color);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 8px;
+      box-shadow: 0 3px 8px rgba(0, 168, 232, 0.3);
+    }
+
+    .btn-submit:hover {
+      background-color: var(--primary-dark);
+    }
+
+    .btn-submit:disabled {
+      background-color: #95a5a6;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .validation-msg {
+      color: var(--color-red);
+      font-size: 0.85rem;
+      font-weight: bold;
+      margin-top: 8px;
+      display: none;
+      text-align: center;
+    }
+
+    .timestamp-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: #7f8c8d;
+      margin-bottom: 12px;
+    }
+
+    .btn-refresh {
+      background: var(--primary-color);
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-refresh:hover {
+      background: var(--primary-dark);
+    }
+
+    .table-wrapper {
+      overflow-x: auto;
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+    }
+
+    table.synth-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 650px;
+    }
+
+    table.synth-table th,
+    table.synth-table td {
+      padding: 8px 6px;
+      text-align: center;
+      border: 1px solid #eee;
+      font-size: 0.82rem;
+    }
+
+    table.synth-table th {
+      background: var(--secondary-color);
+      color: white;
+    }
+
+    .badge-ok {
+      background: #dcfce7;
+      color: #166534;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    .badge-ko {
+      background: #fee2e2;
+      color: #991b1b;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    .badge-warn {
+      background: #fef3c7;
+      color: #92400e;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: bold;
+    }
+
+    #sync-status {
+      position: fixed;
+      bottom: 15px;
+      right: 15px;
+      background: #34495e;
+      color: white;
+      padding: 8px 15px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      z-index: 1000;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Modal de connexion -->
+  <div id="login-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 9999;">
+    <div style="background: white; padding: 30px; border-radius: 12px; max-width: 350px; width: 90%; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+      <img src="./logo-sspi.png" alt="Logo Traça respi SSPI" style="width: 76px; height: 76px; border-radius: 10px; object-fit: cover; margin: 0 auto 12px auto; display: block;">
+      <h2 style="margin-top: 0; color: #1e293b;">Connexion Traça respi SSPI</h2>
+      <p style="color: #64748b; font-size: 0.9rem; margin-top: 6px; margin-bottom: 18px;">Veuillez saisir vos identifiants pour accéder à l'application.</p>
+      <form id="login-form" onsubmit="handleLogin(event)">
+        <div style="margin-bottom: 15px; text-align: left;">
+          <label style="font-size: 0.85rem; font-weight: bold; color: #334155;">Identifiant</label>
+          <input type="text" id="auth-id" required style="width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #cbd5e1; border-radius: 6px;">
+        </div>
+        <div style="margin-bottom: 15px; text-align: left;">
+          <label style="font-size: 0.85rem; font-weight: bold; color: #334155;">Mot de passe</label>
+          <input type="password" id="auth-pass" required style="width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #cbd5e1; border-radius: 6px;">
+        </div>
+        <div style="margin-bottom: 20px; text-align: left; display: flex; align-items: center; gap: 8px;">
+          <input type="checkbox" id="remember-me" style="width: 16px; height: 16px;">
+          <label for="remember-me" style="font-size: 0.85rem; color: #475569; cursor: pointer;">Se souvenir de moi</label>
+        </div>
+        <p id="login-error" style="color: #dc2626; font-size: 0.85rem; display: none; margin-bottom: 15px;">Identifiant ou mot de passe incorrect.</p>
+        <button type="submit" style="width: 100%; background: var(--primary-color); color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer;">Se connecter</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- En-tête -->
+  <header>
+    <img src="./logo-sspi.png" alt="Logo Traça respi SSPI" class="app-logo">
+    <div>
+      <h1>Traça respi SSPI</h1>
+      <p>Traçabilité du changement des consommables des respirateurs en SSPI.</p>
+    </div>
+  </header>
+
+  <!-- Navigation par onglets -->
+  <nav class="tabs">
+    <button class="tab-btn active" id="btn-tab1" onclick="switchTab('tab1')">Saisie Traçabilité</button>
+    <button class="tab-btn" id="btn-tab2" onclick="switchTab('tab2')">État par Salle</button>
+  </nav>
+
+  <!-- ONGLET 1 : SAISIE GUIDÉE -->
+  <div id="tab1" class="tab-content active">
+    <div class="step-box">
+      <div class="step-title">1. Sélectionnez votre salle de réveil</div>
+      <div class="grid-buttons" id="rooms-grid"></div>
+    </div>
+
+    <div class="step-box" id="form-box" style="display: none;">
+      <div class="step-title">2. Renseigner les consommables</div>
+
+      <div class="room-banner">
+        <div class="label">Vous enregistrez pour :</div>
+        <div class="value" id="confirm-room-label">-</div>
+      </div>
+
+      <form id="traca-form" onsubmit="submitTracaForm(event)">
+        <div class="form-group">
+          <label class="form-label" for="input-date">Date du changement</label>
+          <input type="date" id="input-date" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Numéro d'inventaire Biomed du respi</label>
+          <span class="form-hint" id="respi-hint"></span>
+
+          <!-- SSPI Nord-NORD : liste fixe des 3 respirateurs -->
+          <div id="fixed-respi-container" class="fixed-respi-list" style="display: none;"></div>
+
+          <!-- SSPI Nord et SSPI Sud : jusqu'à 5 respirateurs mobiles -->
+          <div id="mobile-respi-container" class="mobile-respi-slots" style="display: none;"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="input-ref-tuyaux">Référence Tuyaux (fixe)</label>
+          <input type="text" id="input-ref-tuyaux" class="form-control" value="MP00349 (Dräger)" readonly required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="input-lot">Numéro de lot</label>
+          <span class="form-hint">Format attendu : 4 chiffres, 4 chiffres, 2 chiffres (ex : 1111,2222,33)</span>
+          <input type="text" id="input-lot" class="form-control" placeholder="1111,2222,33" maxlength="12" inputmode="numeric" oninput="formatLotInput(this)" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="input-peremption">Date de péremption tuyaux</label>
+          <span class="form-hint">Format : MM-AAAA (ex : 03-2028)</span>
+          <input type="text" id="input-peremption" class="form-control" placeholder="MM-AAAA" maxlength="7" inputmode="numeric" oninput="formatPeremptionInput(this)" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Tuyaux / Filtre Machine / Capnomètre / Mapelson</label>
+          <div class="yesno-group" id="group-tuyaux-filtre">
+            <button type="button" class="btn-yesno" onclick="selectYesNo('tuyauxFiltre', 'Oui', this)">Oui</button>
+            <button type="button" class="btn-yesno" onclick="selectYesNo('tuyauxFiltre', 'Non', this)">Non</button>
+          </div>
+          <input type="hidden" id="val-tuyaux-filtre" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Signature (IDE ou IADE)</label>
+          <span class="form-hint">Choisissez le profil pour renseigner la colonne IDE (G) ou IADE (H).</span>
+          <div class="role-toggle-group">
+            <button type="button" class="btn-role active" id="btn-role-IDE" onclick="selectSignerRole('IDE')">IDE</button>
+            <button type="button" class="btn-role" id="btn-role-IADE" onclick="selectSignerRole('IADE')">IADE</button>
+          </div>
+          <select id="select-signature" class="form-control" required>
+            <option value="">Chargement de la liste...</option>
+          </select>
+        </div>
+
+        <p class="validation-msg" id="form-error-msg"></p>
+        <button type="submit" class="btn-submit" id="btn-submit">Enregistrer la traçabilité</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ONGLET 2 : ÉTAT PAR SALLE -->
+  <div id="tab2" class="tab-content">
+    <div class="timestamp-box">
+      <span id="timestamp-display"></span>
+      <button type="button" class="btn-refresh" onclick="fetchSheetData()">Actualiser</button>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="synth-table">
+        <thead>
+          <tr>
+            <th>Salle SSPI</th>
+            <th>Dernière Date</th>
+            <th>Respirateur</th>
+            <th>Réf. Tuyaux</th>
+            <th>N° Lot</th>
+            <th>Péremption</th>
+            <th>Circuit / Piège</th>
+            <th>Signature</th>
+          </tr>
+        </thead>
+        <tbody id="synth-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="sync-status">Prêt</div>
+
+  <script>
+    const VALID_ID = "CHUnice";
+    const VALID_PASS = "2974";
+    const SCRIPT_URL = "VOTRE_URL_APPS_SCRIPT_SSPI_ICI";
+
+    const SSPI_ROOMS = ["SSPI Nord-NORD", "SSPI Nord", "SSPI Sud"];
+    const DEFAULT_FIXED_NORD_NORD = [
+      "201050644 (Servo)",
+      "201050643 (Servo)",
+      "0305041 (Transport)"
+    ];
+    const DEFAULT_REF_TUYAUX = "MP00349 (Dräger)";
+
+    let selectedRoom = null;
+    let selectedRole = "IDE";
+    let fixedNordNordList = [...DEFAULT_FIXED_NORD_NORD];
+    let mobileRespiList = [];
+    let ideList = [];
+    let iadeList = [];
+
+    function checkAuthOnLoad() {
+      const savedAuth = localStorage.getItem("traca_respi_sspi_auth");
+      if (savedAuth === "true") {
+        document.getElementById("login-overlay").style.display = "none";
+      }
+    }
+
+    function handleLogin(event) {
+      event.preventDefault();
+      const inputId = document.getElementById("auth-id").value.trim();
+      const inputPass = document.getElementById("auth-pass").value.trim();
+      const remember = document.getElementById("remember-me").checked;
+      const errorMsg = document.getElementById("login-error");
+
+      if (inputId === VALID_ID && inputPass === VALID_PASS) {
+        if (remember) {
+          localStorage.setItem("traca_respi_sspi_auth", "true");
+        }
+        errorMsg.style.display = "none";
+        document.getElementById("login-overlay").style.display = "none";
+      } else {
+        errorMsg.style.display = "block";
+      }
+    }
+
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+
+      if (tabId === 'tab1') {
+        document.getElementById('btn-tab1').classList.add('active');
+      } else if (tabId === 'tab2') {
+        document.getElementById('btn-tab2').classList.add('active');
+        fetchSheetData();
+      }
+      document.getElementById(tabId).classList.add('active');
+    }
+
+    function renderSspiRooms() {
+      const grid = document.getElementById('rooms-grid');
+      grid.innerHTML = "";
+      SSPI_ROOMS.forEach(room => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn-option';
+        btn.innerText = room;
+        btn.onclick = function() { selectRoom(room, btn); };
+        grid.appendChild(btn);
+      });
+    }
+
+    function selectRoom(room, btn) {
+      document.querySelectorAll('#rooms-grid .btn-option').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selectedRoom = room;
+
+      document.getElementById('confirm-room-label').innerText = room;
+      document.getElementById('form-box').style.display = 'block';
+      document.getElementById('form-error-msg').style.display = 'none';
+
+      const dateInput = document.getElementById('input-date');
+      if (!dateInput.value) {
+        dateInput.value = new Date().toISOString().slice(0, 10);
+      }
+
+      renderRespiInputsForRoom(room);
+    }
+
+    function renderRespiInputsForRoom(room) {
+      const fixedContainer = document.getElementById('fixed-respi-container');
+      const mobileContainer = document.getElementById('mobile-respi-container');
+      const hintEl = document.getElementById('respi-hint');
+
+      if (room === "SSPI Nord-NORD") {
+        hintEl.innerText = "Liste fixe des 3 respirateurs de SSPI Nord-NORD (cochez ceux concernés).";
+        fixedContainer.style.display = 'flex';
+        mobileContainer.style.display = 'none';
+        fixedContainer.innerHTML = "";
+
+        fixedNordNordList.forEach((respi, idx) => {
+          const id = `fixed-respi-${idx}`;
+          const row = document.createElement('label');
+          row.className = 'fixed-respi-item';
+          row.htmlFor = id;
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.id = id;
+          cb.value = respi;
+          cb.checked = true;
+          cb.style.width = '18px';
+          cb.style.height = '18px';
+
+          const span = document.createElement('span');
+          span.innerText = respi;
+
+          row.appendChild(cb);
+          row.appendChild(span);
+          fixedContainer.appendChild(row);
+        });
+      } else {
+        hintEl.innerText = "Jusqu'à 5 respirateurs mobiles pour " + room + " (le 1er emplacement est obligatoire).";
+        fixedContainer.style.display = 'none';
+        mobileContainer.style.display = 'flex';
+        mobileContainer.innerHTML = "";
+
+        for (let i = 0; i < 5; i++) {
+          const sel = document.createElement('select');
+          sel.className = 'form-control mobile-respi-select';
+          sel.id = `mobile-respi-${i}`;
+          if (i === 0) sel.required = true;
+
+          const defaultOpt = document.createElement('option');
+          defaultOpt.value = "";
+          defaultOpt.innerText = i === 0
+            ? "-- Respirateur 1 (obligatoire) --"
+            : `-- Respirateur ${i + 1} (optionnel) --`;
+          sel.appendChild(defaultOpt);
+
+          mobileRespiList.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item;
+            opt.innerText = item;
+            sel.appendChild(opt);
+          });
+
+          mobileContainer.appendChild(sel);
+        }
+      }
+    }
+
+    function selectSignerRole(role) {
+      selectedRole = role;
+      document.getElementById('btn-role-IDE').classList.toggle('active', role === 'IDE');
+      document.getElementById('btn-role-IADE').classList.toggle('active', role === 'IADE');
+      refreshSignerDropdown();
+    }
+
+    function refreshSignerDropdown() {
+      const list = selectedRole === 'IDE' ? ideList : iadeList;
+      const placeholder = selectedRole === 'IDE'
+        ? "-- Sélectionner l'IDE --"
+        : "-- Sélectionner l'IADE --";
+      populateDropdown('select-signature', list, placeholder);
+    }
+
+    function formatLotInput(input) {
+      const digits = input.value.replace(/\D/g, '').slice(0, 10);
+      let formatted = digits;
+      if (digits.length > 4 && digits.length <= 8) {
+        formatted = digits.slice(0, 4) + ',' + digits.slice(4);
+      } else if (digits.length > 8) {
+        formatted = digits.slice(0, 4) + ',' + digits.slice(4, 8) + ',' + digits.slice(8, 10);
+      }
+      input.value = formatted;
+
+      const isValid = /^\d{4},\d{4},\d{2}$/.test(formatted);
+      input.classList.toggle('valid', isValid);
+      input.classList.toggle('invalid', formatted.length > 0 && !isValid);
+    }
+
+    function isPeremptionExpired(peremptionStr) {
+      const match = peremptionStr.match(/^(0[1-9]|1[0-2])-(20\d{2})$/);
+      if (!match) return false;
+
+      const month = parseInt(match[1], 10);
+      const year = parseInt(match[2], 10);
+
+      const now = new Date();
+      const currentYear = now.getFullYear();
+      const currentMonth = now.getMonth() + 1;
+
+      return year < currentYear || (year === currentYear && month < currentMonth);
+    }
+
+    function formatPeremptionInput(input) {
+      const digits = input.value.replace(/\D/g, '').slice(0, 6);
+      let formatted = digits;
+      if (digits.length > 2) {
+        formatted = digits.slice(0, 2) + '-' + digits.slice(2, 6);
+      }
+      input.value = formatted;
+
+      const validFormat = /^(0[1-9]|1[0-2])-20\d{2}$/.test(formatted);
+      const expired = validFormat && isPeremptionExpired(formatted);
+      const isValid = validFormat && !expired;
+
+      input.classList.toggle('valid', isValid);
+      input.classList.toggle('invalid', formatted.length > 0 && !isValid);
+    }
+
+    function selectYesNo(field, value, btn) {
+      const container = document.getElementById('group-tuyaux-filtre');
+      container.querySelectorAll('.btn-yesno').forEach(b => {
+        b.classList.remove('active-oui', 'active-non');
+      });
+
+      btn.classList.add(value === 'Oui' ? 'active-oui' : 'active-non');
+      document.getElementById('val-tuyaux-filtre').value = value;
+    }
+
+    function formatFrenchDate(isoDateStr) {
+      if (!isoDateStr) return "";
+      const [y, m, d] = isoDateStr.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      return dateObj.toLocaleDateString('fr-FR', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric'
+      });
+    }
+
+    function getSelectedRespiratorsForRoom(room) {
+      if (room === "SSPI Nord-NORD") {
+        return Array.from(document.querySelectorAll('#fixed-respi-container input[type="checkbox"]:checked'))
+          .map(cb => cb.value);
+      }
+      const selects = Array.from(document.querySelectorAll('#mobile-respi-container select'));
+      const chosen = selects.map(s => s.value).filter(v => v !== "");
+      return [...new Set(chosen)];
+    }
+
+    function submitTracaForm(event) {
+      event.preventDefault();
+      const errorMsg = document.getElementById('form-error-msg');
+      errorMsg.style.display = 'none';
+
+      if (!selectedRoom) {
+        showFormError("Veuillez sélectionner une salle SSPI.");
+        return;
+      }
+
+      const respirators = getSelectedRespiratorsForRoom(selectedRoom);
+      if (respirators.length === 0) {
+        showFormError("Veuillez sélectionner au moins un respirateur.");
+        return;
+      }
+
+      const isoDate = document.getElementById('input-date').value;
+      const refTuyaux = document.getElementById('input-ref-tuyaux').value.trim() || DEFAULT_REF_TUYAUX;
+      const lot = document.getElementById('input-lot').value.trim();
+      const peremption = document.getElementById('input-peremption').value.trim();
+      const tuyauxFiltre = document.getElementById('val-tuyaux-filtre').value;
+      const signerName = document.getElementById('select-signature').value;
+
+      if (!/^\d{4},\d{4},\d{2}$/.test(lot)) {
+        showFormError("Le numéro de lot doit comporter 4 chiffres, 4 chiffres, 2 chiffres (ex : 1111,2222,33).");
+        document.getElementById('input-lot').focus();
+        return;
+      }
+
+      if (!/^(0[1-9]|1[0-2])-20\d{2}$/.test(peremption)) {
+        showFormError("La date de péremption doit être au format MM-AAAA (ex : 03-2028).");
+        document.getElementById('input-peremption').focus();
+        return;
+      }
+
+      if (isPeremptionExpired(peremption)) {
+        showFormError("La date de péremption (" + peremption + ") est déjà dépassée.");
+        document.getElementById('input-peremption').focus();
+        return;
+      }
+
+      if (!tuyauxFiltre) {
+        showFormError("Veuillez répondre Oui ou Non pour Tuyaux / Filtre Machine / Capnomètre / Mapelson.");
+        return;
+      }
+
+      if (!signerName) {
+        showFormError("Veuillez sélectionner un nom pour " + selectedRole + ".");
+        return;
+      }
+
+      const formattedDate = formatFrenchDate(isoDate);
+      const rows = respirators.map(respi => ({
+        date: formattedDate,
+        respi: respi,
+        refTuyaux: refTuyaux,
+        lot: lot,
+        peremption: peremption,
+        tuyauxFiltre: tuyauxFiltre,
+        sigIde: selectedRole === 'IDE' ? signerName : "",
+        sigIade: selectedRole === 'IADE' ? signerName : ""
+      }));
+
+      const submitBtn = document.getElementById('btn-submit');
+      submitBtn.disabled = true;
+      document.getElementById('sync-status').innerText = "Enregistrement...";
+
+      const formData = new URLSearchParams();
+      formData.append('room', selectedRoom);
+      formData.append('rowsJson', JSON.stringify(rows));
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData.toString()
+      })
+      .then(() => {
+        document.getElementById('sync-status').innerText = "Enregistré (" + selectedRoom + ") !";
+        alert("Traçabilité enregistrée (" + rows.length + " ligne(s)) pour " + selectedRoom + " !");
+        resetFormAfterSubmit();
+        setTimeout(fetchSheetData, 1500);
+      })
+      .catch(err => {
+        console.error("Erreur d'envoi :", err);
+        document.getElementById('sync-status').innerText = "Erreur de synchronisation";
+        showFormError("Erreur réseau lors de l'enregistrement. Vérifiez votre connexion.");
+      })
+      .finally(() => {
+        submitBtn.disabled = false;
+      });
+    }
+
+    function showFormError(msg) {
+      const errorMsg = document.getElementById('form-error-msg');
+      errorMsg.innerText = msg;
+      errorMsg.style.display = 'block';
+    }
+
+    function resetFormAfterSubmit() {
+      const lotInput = document.getElementById('input-lot');
+      lotInput.value = "";
+      lotInput.classList.remove('valid', 'invalid');
+
+      const perempInput = document.getElementById('input-peremption');
+      perempInput.value = "";
+      perempInput.classList.remove('valid', 'invalid');
+
+      document.getElementById('val-tuyaux-filtre').value = "";
+      document.querySelectorAll('#group-tuyaux-filtre .btn-yesno').forEach(b => {
+        b.classList.remove('active-oui', 'active-non');
+      });
+
+      document.getElementById('select-signature').value = "";
+
+      if (selectedRoom) {
+        renderRespiInputsForRoom(selectedRoom);
+      }
+    }
+
+    function fetchSheetData() {
+      if (!SCRIPT_URL || SCRIPT_URL === "VOTRE_URL_APPS_SCRIPT_SSPI_ICI") {
+        document.getElementById('sync-status').innerText = "URL Script SSPI à configurer";
+        return;
+      }
+
+      document.getElementById('sync-status').innerText = "Synchronisation...";
+      fetch(SCRIPT_URL)
+        .then(response => response.json())
+        .then(data => {
+          if (Array.isArray(data.fixedNordNordRespi) && data.fixedNordNordRespi.length > 0) {
+            fixedNordNordList = data.fixedNordNordRespi;
+          }
+          if (Array.isArray(data.respiSspiList)) {
+            mobileRespiList = data.respiSspiList;
+          }
+          if (Array.isArray(data.ideList)) {
+            ideList = data.ideList;
+          }
+          if (Array.isArray(data.iadeList)) {
+            iadeList = data.iadeList;
+          }
+          if (data.fixedRefTuyaux) {
+            document.getElementById('input-ref-tuyaux').value = data.fixedRefTuyaux;
+          }
+
+          if (selectedRoom) {
+            renderRespiInputsForRoom(selectedRoom);
+          }
+          refreshSignerDropdown();
+
+          if (data.latestByRoom) {
+            updateSynthTable(data.latestByRoom);
+          }
+          document.getElementById('sync-status').innerText = "À jour";
+        })
+        .catch(err => {
+          console.error("Erreur de récupération :", err);
+          document.getElementById('sync-status').innerText = "Hors ligne";
+        });
+    }
+
+    function populateDropdown(selectId, items, placeholder) {
+      const select = document.getElementById(selectId);
+      const currentVal = select.value;
+      select.innerHTML = `<option value="">${placeholder}</option>`;
+      items.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item;
+        opt.innerText = item;
+        select.appendChild(opt);
+      });
+      if (currentVal && items.includes(currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
+    function renderSynthTableSkeleton() {
+      const tbody = document.getElementById('synth-tbody');
+      tbody.innerHTML = "";
+      SSPI_ROOMS.forEach(room => {
+        const tr = document.createElement('tr');
+
+        const tdRoom = document.createElement('td');
+        tdRoom.style.fontWeight = 'bold';
+        tdRoom.innerText = room;
+        tr.appendChild(tdRoom);
+
+        ['date', 'respi', 'ref', 'lot', 'peremp', 'checks', 'sig'].forEach(col => {
+          const td = document.createElement('td');
+          td.id = `cell-${room}-${col}`;
+          td.innerText = '-';
+          tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function parseEntryDate(dateStr) {
+      if (!dateStr) return null;
+
+      const isoMatch = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) {
+        return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+      }
+
+      const slashMatch = String(dateStr).trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (slashMatch) {
+        return new Date(Number(slashMatch[3]), Number(slashMatch[2]) - 1, Number(slashMatch[1]));
+      }
+
+      const monthsFr = {
+        janvier: 0, février: 1, fevrier: 1, mars: 2, avril: 3, mai: 4, juin: 5,
+        juillet: 6, août: 7, aout: 7, septembre: 8, octobre: 9, novembre: 10, décembre: 11, decembre: 11
+      };
+      const frMatch = String(dateStr).trim().toLowerCase().match(/^(\d{1,2})\s+([a-zéûôà]+)\s+(\d{4})$/);
+      if (frMatch && monthsFr[frMatch[2]] !== undefined) {
+        return new Date(Number(frMatch[3]), monthsFr[frMatch[2]], Number(frMatch[1]));
+      }
+
+      const fallback = new Date(dateStr);
+      return isNaN(fallback.getTime()) ? null : fallback;
+    }
+
+    function getDaysElapsed(dateStr) {
+      const parsed = parseEntryDate(dateStr);
+      if (!parsed) return null;
+
+      const now = new Date();
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const entryMidnight = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+      const diffMs = todayMidnight - entryMidnight;
+
+      return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+    }
+
+    function updateSynthTable(latestByRoom) {
+      Object.keys(latestByRoom).forEach(room => {
+        const info = latestByRoom[room];
+        if (!info) return;
+
+        const daysElapsed = getDaysElapsed(info.date);
+        const isCircuitOverdue = daysElapsed !== null && daysElapsed >= 8;
+
+        const dateCell = document.getElementById(`cell-${room}-date`);
+        if (dateCell) {
+          if (!info.date) {
+            dateCell.innerText = '-';
+          } else if (isCircuitOverdue) {
+            dateCell.innerHTML = `${info.date} <span class="badge-warn">${daysElapsed} j</span>`;
+          } else {
+            dateCell.innerText = info.date;
+          }
+        }
+
+        setCellText(`cell-${room}-respi`, info.respi || '-');
+        setCellText(`cell-${room}-ref`, info.refTuyaux || DEFAULT_REF_TUYAUX);
+        setCellText(`cell-${room}-lot`, info.lot || '-');
+        setCellText(`cell-${room}-peremp`, info.peremption || '-');
+        setCellText(`cell-${room}-sig`, info.signature || '-');
+
+        const checkCell = document.getElementById(`cell-${room}-checks`);
+        if (checkCell) {
+          if (!info.tuyauxFiltre) {
+            checkCell.innerText = '-';
+          } else if (info.tuyauxFiltre === 'Oui') {
+            checkCell.innerHTML = '<span class="badge-ok">Oui</span>';
+          } else {
+            checkCell.innerHTML = `<span class="badge-ko">${info.tuyauxFiltre}</span>`;
+          }
+        }
+      });
+    }
+
+    function setCellText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.innerText = text;
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+      checkAuthOnLoad();
+      renderSspiRooms();
+      renderSynthTableSkeleton();
+
+      const today = new Date().toLocaleDateString('fr-FR', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+      document.getElementById('timestamp-display').innerText = 'Date du jour : ' + today;
+      document.getElementById('input-date').value = new Date().toISOString().slice(0, 10);
+
+      fetchSheetData();
+    });
+  </script>
+</body>
+</html>
