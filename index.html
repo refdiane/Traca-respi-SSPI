@@ -1131,6 +1131,8 @@
       const formData = new URLSearchParams();
       formData.append('room', selectedRoom);
       formData.append('rowsJson', JSON.stringify(rows));
+            recordSessionRoomEntries(selectedRoom, rows);
+
 
       fetch(SCRIPT_URL, {
         method: "POST",
@@ -1168,7 +1170,7 @@
       }
     }
 
-    function fetchSheetData() {
+        function fetchSheetData() {
       if (!SCRIPT_URL || SCRIPT_URL === "VOTRE_URL_APPS_SCRIPT_SSPI_ICI") {
         document.getElementById('sync-status').innerText = "URL Script SSPI à configurer";
         return;
@@ -1199,9 +1201,11 @@
           }
           refreshSignerDropdown();
 
-          if (data.latestByRoom) {
-            updateSynthTable(data.latestByRoom);
+          // <-- C'est ici que tu remplaces l'ancien "if (data.latestByRoom)"
+          if (data.latestByRoom || data.entriesByRoom || data.rowsByRoom) {
+            updateSynthTable(data.latestByRoom, data.entriesByRoom || data.rowsByRoom);
           }
+
           document.getElementById('sync-status').innerText = "À jour";
         })
         .catch(err => {
@@ -1210,7 +1214,7 @@
         });
     }
 
-    function populateDropdown(selectId, items, placeholder) {
+       function populateDropdown(selectId, items, placeholder) {
       const select = document.getElementById(selectId);
       const currentVal = select.value;
       select.innerHTML = `<option value="">${placeholder}</option>`;
@@ -1225,26 +1229,144 @@
       }
     }
 
+       let sessionEntriesByRoom = {};
+
+    function recordSessionRoomEntries(room, rows) {
+      if (!room || !Array.isArray(rows) || rows.length === 0) return;
+
+      const latestDateStr = rows[0].date || "";
+      const parsedLatest = parseEntryDate(latestDateStr);
+
+      if (!Array.isArray(sessionEntriesByRoom[room])) {
+        sessionEntriesByRoom[room] = [];
+      }
+
+      const existingParsed = sessionEntriesByRoom[room].length > 0
+        ? parseEntryDate(sessionEntriesByRoom[room][0].date)
+        : null;
+
+      if (existingParsed && parsedLatest) {
+        if (parsedLatest.getTime() > existingParsed.getTime()) {
+          sessionEntriesByRoom[room] = [];
+        } else if (parsedLatest.getTime() < existingParsed.getTime()) {
+          return;
+        }
+      } else if (latestDateStr && sessionEntriesByRoom[room].length > 0 && sessionEntriesByRoom[room][0].date !== latestDateStr) {
+        sessionEntriesByRoom[room] = [];
+      }
+
+      rows.forEach(r => {
+        const sig = r.signature || [r.sigIde, r.sigIade].filter(Boolean).join(" / ");
+        sessionEntriesByRoom[room].push({
+          date: r.date || "",
+          respi: r.respi || "",
+          refTuyaux: r.refTuyaux || DEFAULT_REF_TUYAUX,
+          lot: r.lot || "",
+          peremption: r.peremption || "",
+          tuyauxFiltre: r.tuyauxFiltre || "",
+          signature: sig
+        });
+      });
+    }
+
     function renderSynthTableSkeleton() {
       const tbody = document.getElementById('synth-tbody');
       tbody.innerHTML = "";
       SSPI_ROOMS.forEach(roomObj => {
-        const room = roomObj.sheetName;
         const tr = document.createElement('tr');
+        tr.id = `row-empty-${roomObj.sheetName}`;
 
         const tdRoom = document.createElement('td');
         tdRoom.style.fontWeight = 'bold';
         tdRoom.innerText = roomObj.buttonLabel;
         tr.appendChild(tdRoom);
 
-        ['date', 'respi', 'ref', 'lot', 'peremp', 'checks', 'sig'].forEach(col => {
+        for (let i = 0; i < 7; i++) {
           const td = document.createElement('td');
-          td.id = `cell-${room}-${col}`;
           td.innerText = '-';
           tr.appendChild(td);
-        });
+        }
 
         tbody.appendChild(tr);
+      });
+    }
+
+    function buildSingleRoomRow(roomLabel, info) {
+      const tr = document.createElement('tr');
+
+      const tdRoom = document.createElement('td');
+      tdRoom.style.fontWeight = 'bold';
+      tdRoom.innerText = roomLabel;
+      tr.appendChild(tdRoom);
+
+      const tdDate = document.createElement('td');
+      const daysElapsed = getDaysElapsed(info.date);
+      const isCircuitOverdue = daysElapsed !== null && daysElapsed >= 8;
+      if (!info.date) {
+        tdDate.innerText = '-';
+      } else if (isCircuitOverdue) {
+        tdDate.innerHTML = `${info.date} <span class="badge-warn">${daysElapsed} j</span>`;
+      } else {
+        tdDate.innerText = info.date;
+      }
+      tr.appendChild(tdDate);
+
+      const tdRespi = document.createElement('td');
+      tdRespi.innerText = info.respi || '-';
+      tr.appendChild(tdRespi);
+
+      const tdRef = document.createElement('td');
+      tdRef.innerText = info.refTuyaux || DEFAULT_REF_TUYAUX;
+      tr.appendChild(tdRef);
+
+      const tdLot = document.createElement('td');
+      tdLot.innerText = info.lot || '-';
+      tr.appendChild(tdLot);
+
+      const tdPeremp = document.createElement('td');
+      tdPeremp.innerText = info.peremption || '-';
+      tr.appendChild(tdPeremp);
+
+      const tdCheck = document.createElement('td');
+      if (!info.tuyauxFiltre) {
+        tdCheck.innerText = '-';
+      } else if (info.tuyauxFiltre === 'Oui') {
+        tdCheck.innerHTML = '<span class="badge-ok">Oui</span>';
+      } else {
+        tdCheck.innerHTML = `<span class="badge-ko">${info.tuyauxFiltre}</span>`;
+      }
+      tr.appendChild(tdCheck);
+
+      const tdSig = document.createElement('td');
+      tdSig.innerText = info.signature || '-';
+      tr.appendChild(tdSig);
+
+      return tr;
+    }
+
+    function updateSynthTable(latestByRoom, entriesByRoom) {
+      const tbody = document.getElementById('synth-tbody');
+      tbody.innerHTML = "";
+
+      SSPI_ROOMS.forEach(roomObj => {
+        const room = roomObj.sheetName;
+        let list = [];
+
+        if (entriesByRoom && Array.isArray(entriesByRoom[room]) && entriesByRoom[room].length > 0) {
+          list = entriesByRoom[room];
+        } else if (Array.isArray(sessionEntriesByRoom[room]) && sessionEntriesByRoom[room].length > 0) {
+          list = sessionEntriesByRoom[room];
+        } else if (latestByRoom && latestByRoom[room]) {
+          list = [latestByRoom[room]];
+        }
+
+        if (list.length === 0) {
+          tbody.appendChild(buildSingleRoomRow(roomObj.buttonLabel, {}));
+        } else {
+          list.forEach(info => {
+            tbody.appendChild(buildSingleRoomRow(roomObj.buttonLabel, info || {}));
+          });
+        }
       });
     }
 
