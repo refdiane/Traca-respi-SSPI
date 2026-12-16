@@ -101,7 +101,7 @@
     .tab-content {
       display: none;
       padding: 15px;
-      max-width: 900px;
+      max-width: 1050px;
       margin: 0 auto;
     }
 
@@ -205,10 +205,10 @@
 
     .form-control {
       width: 100%;
-      padding: 11px 12px;
+      padding: 10px 11px;
       border: 2px solid #cbd5e1;
       border-radius: 8px;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       background: #fff;
       color: #1e293b;
     }
@@ -233,34 +233,96 @@
       border-color: var(--color-green);
     }
 
-    .respi-stack {
+    .respi-matrix-wrapper {
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      overflow-x: auto;
+      background: #ffffff;
+    }
+
+    .respi-col-headers {
+      display: grid;
+      grid-template-columns: minmax(210px, 1.4fr) minmax(135px, 0.9fr) minmax(120px, 0.8fr) minmax(145px, 1fr);
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--secondary-color);
+      color: #ffffff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      align-items: center;
+      min-width: 640px;
+    }
+
+    .respi-col-headers span small {
+      display: block;
+      font-weight: 400;
+      font-size: 0.7rem;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    .respi-rows-stack {
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      min-width: 640px;
     }
 
-    .respi-block {
-      padding-top: 14px;
+    .respi-row-line {
+      display: grid;
+      grid-template-columns: minmax(210px, 1.4fr) minmax(135px, 0.9fr) minmax(120px, 0.8fr) minmax(145px, 1fr);
+      gap: 10px;
+      padding: 10px 12px;
       border-top: 1px solid #e2e8f0;
+      align-items: center;
+      background: #ffffff;
     }
 
-    .respi-block:first-child {
-      padding-top: 4px;
-      border-top: none;
+    .respi-row-line:nth-child(even) {
+      background: #f8fafc;
     }
 
-    .respi-check-header {
+    .fixed-respi-cell {
       display: flex;
       align-items: center;
-      gap: 10px;
-      font-weight: bold;
-      font-size: 0.96rem;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.9rem;
       color: var(--secondary-color);
-      margin-bottom: 12px;
     }
 
-    .sub-field {
-      margin-top: 10px;
+    .row-yesno-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-row-yesno {
+      flex: 1;
+      padding: 9px 6px;
+      border: 2px solid #cbd5e1;
+      border-radius: 7px;
+      background: #f8fafc;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: #475569;
+      transition: all 0.15s ease;
+    }
+
+    .btn-row-yesno:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-row-yesno.active-oui {
+      background-color: var(--color-green);
+      border-color: #27ae60;
+      color: #ffffff;
+    }
+
+    .btn-row-yesno.active-non {
+      background-color: var(--color-red);
+      border-color: #ad271b;
+      color: #ffffff;
     }
 
     .role-toggle-group {
@@ -286,36 +348,6 @@
       background-color: var(--primary-color);
       border-color: var(--primary-dark);
       color: #ffffff;
-    }
-
-    .yesno-group {
-      display: flex;
-      gap: 10px;
-    }
-
-    .btn-yesno {
-      flex: 1;
-      padding: 12px;
-      border: 2px solid #cbd5e1;
-      border-radius: 8px;
-      background: #f8fafc;
-      font-weight: bold;
-      font-size: 0.95rem;
-      cursor: pointer;
-      color: #475569;
-      transition: all 0.15s ease;
-    }
-
-    .btn-yesno.active-oui {
-      background-color: var(--color-green);
-      border-color: #27ae60;
-      color: white;
-    }
-
-    .btn-yesno.active-non {
-      background-color: var(--color-red);
-      border-color: #ad271b;
-      color: white;
     }
 
     .btn-submit {
@@ -513,20 +545,20 @@
           <label class="form-label">Numéro d'inventaire Biomed du respi</label>
           <span class="form-hint" id="respi-hint"></span>
 
-          <!-- SSPI Nord-NORD : liste fixe des 3 respirateurs -->
-          <div id="fixed-respi-container" class="respi-stack" style="display: none;"></div>
+          <div class="respi-matrix-wrapper">
+            <div class="respi-col-headers">
+              <span>Respirateur</span>
+              <span>Numéro de lot<small>4,4,2 (ex : 1111,2222,33)</small></span>
+              <span>Péremption tuyaux<small>MM-AAAA (ex : 03-2028)</small></span>
+              <span>Tuyaux / Filtre Machine / Capnomètre / Mapelson</span>
+            </div>
 
-          <!-- SSPI Nord et SSPI Sud : jusqu'à 5 respirateurs mobiles -->
-          <div id="mobile-respi-container" class="respi-stack" style="display: none;"></div>
-        </div>
+            <!-- SSPI Nord-NORD : liste fixe des 3 respirateurs en colonnes -->
+            <div id="fixed-respi-container" class="respi-rows-stack" style="display: none;"></div>
 
-        <div class="form-group">
-          <label class="form-label">Tuyaux / Filtre Machine / Capnomètre / Mapelson</label>
-          <div class="yesno-group" id="group-tuyaux-filtre">
-            <button type="button" class="btn-yesno" onclick="selectYesNo('tuyauxFiltre', 'Oui', this)">Oui</button>
-            <button type="button" class="btn-yesno" onclick="selectYesNo('tuyauxFiltre', 'Non', this)">Non</button>
+            <!-- SSPI Nord et SSPI Sud : jusqu'à 5 respirateurs mobiles en colonnes -->
+            <div id="mobile-respi-container" class="respi-rows-stack" style="display: none;"></div>
           </div>
-          <input type="hidden" id="val-tuyaux-filtre" required>
         </div>
 
         <div class="form-group">
@@ -663,20 +695,10 @@
       renderRespiInputsForRoom(room);
     }
 
-    function createLotAndPeremptionFields(lotId, perempId) {
-      const wrapper = document.createElement('div');
-
-      const lotGroup = document.createElement('div');
-      lotGroup.className = 'sub-field';
-
-      const lotLabel = document.createElement('label');
-      lotLabel.className = 'form-label';
-      lotLabel.htmlFor = lotId;
-      lotLabel.innerText = 'Numéro de lot';
-
-      const lotHint = document.createElement('span');
-      lotHint.className = 'form-hint';
-      lotHint.innerText = 'Format attendu : 4 chiffres, 4 chiffres, 2 chiffres (ex : 1111,2222,33)';
+    function createRowCells(prefix, idx) {
+      const lotId = `${prefix}-lot-${idx}`;
+      const perempId = `${prefix}-peremp-${idx}`;
+      const valId = `${prefix}-check-${idx}`;
 
       const lotInput = document.createElement('input');
       lotInput.type = 'text';
@@ -687,22 +709,6 @@
       lotInput.inputMode = 'numeric';
       lotInput.oninput = function() { formatLotInput(this); };
 
-      lotGroup.appendChild(lotLabel);
-      lotGroup.appendChild(lotHint);
-      lotGroup.appendChild(lotInput);
-
-      const perempGroup = document.createElement('div');
-      perempGroup.className = 'sub-field';
-
-      const perempLabel = document.createElement('label');
-      perempLabel.className = 'form-label';
-      perempLabel.htmlFor = perempId;
-      perempLabel.innerText = 'Date de péremption tuyaux';
-
-      const perempHint = document.createElement('span');
-      perempHint.className = 'form-hint';
-      perempHint.innerText = 'Format : MM-AAAA (ex : 03-2028)';
-
       const perempInput = document.createElement('input');
       perempInput.type = 'text';
       perempInput.id = perempId;
@@ -712,14 +718,52 @@
       perempInput.inputMode = 'numeric';
       perempInput.oninput = function() { formatPeremptionInput(this); };
 
-      perempGroup.appendChild(perempLabel);
-      perempGroup.appendChild(perempHint);
-      perempGroup.appendChild(perempInput);
+      const yesNoWrap = document.createElement('div');
+      yesNoWrap.className = 'row-yesno-group';
 
-      wrapper.appendChild(lotGroup);
-      wrapper.appendChild(perempGroup);
+      const hiddenVal = document.createElement('input');
+      hiddenVal.type = 'hidden';
+      hiddenVal.id = valId;
+      hiddenVal.value = '';
 
-      return { wrapper, lotInput, perempInput };
+      const btnOui = document.createElement('button');
+      btnOui.type = 'button';
+      btnOui.className = 'btn-row-yesno';
+      btnOui.innerText = 'Oui';
+
+      const btnNon = document.createElement('button');
+      btnNon.type = 'button';
+      btnNon.className = 'btn-row-yesno';
+      btnNon.innerText = 'Non';
+
+      btnOui.onclick = function() {
+        hiddenVal.value = 'Oui';
+        btnOui.classList.add('active-oui');
+        btnNon.classList.remove('active-non');
+      };
+
+      btnNon.onclick = function() {
+        hiddenVal.value = 'Non';
+        btnNon.classList.add('active-non');
+        btnOui.classList.remove('active-oui');
+      };
+
+      yesNoWrap.appendChild(btnOui);
+      yesNoWrap.appendChild(btnNon);
+      yesNoWrap.appendChild(hiddenVal);
+
+      return {
+        lotInput,
+        perempInput,
+        yesNoWrap,
+        hiddenVal,
+        setDisabled: function(disabled) {
+          lotInput.disabled = disabled;
+          perempInput.disabled = disabled;
+          btnOui.disabled = disabled;
+          btnNon.disabled = disabled;
+        }
+      };
     }
 
     function renderRespiInputsForRoom(room) {
@@ -728,21 +772,18 @@
       const hintEl = document.getElementById('respi-hint');
 
       if (room === "SSPI Nord-NORD") {
-        hintEl.innerText = "Liste fixe des 3 respirateurs de SSPI Nord-NORD (cochez ceux concernés).";
+        hintEl.innerText = "Liste fixe des 3 respirateurs de SSPI Nord-NORD : cochez les respirateurs concernés et renseignez lot, péremption et Oui/Non par ligne.";
         fixedContainer.style.display = 'flex';
         mobileContainer.style.display = 'none';
         fixedContainer.innerHTML = "";
 
         fixedNordNordList.forEach((respi, idx) => {
           const cbId = `fixed-respi-cb-${idx}`;
-          const lotId = `fixed-respi-lot-${idx}`;
-          const perempId = `fixed-respi-peremp-${idx}`;
+          const row = document.createElement('div');
+          row.className = 'respi-row-line';
 
-          const block = document.createElement('div');
-          block.className = 'respi-block';
-
-          const header = document.createElement('div');
-          header.className = 'respi-check-header';
+          const respiCell = document.createElement('div');
+          respiCell.className = 'fixed-respi-cell';
 
           const cb = document.createElement('input');
           cb.type = 'checkbox';
@@ -756,34 +797,31 @@
           label.htmlFor = cbId;
           label.innerText = respi;
 
-          header.appendChild(cb);
-          header.appendChild(label);
+          respiCell.appendChild(cb);
+          respiCell.appendChild(label);
 
-          const { wrapper, lotInput, perempInput } = createLotAndPeremptionFields(lotId, perempId);
+          const cells = createRowCells('fixed-respi', idx);
 
           cb.onchange = function() {
-            const disabled = !cb.checked;
-            lotInput.disabled = disabled;
-            perempInput.disabled = disabled;
+            cells.setDisabled(!cb.checked);
           };
 
-          block.appendChild(header);
-          block.appendChild(wrapper);
-          fixedContainer.appendChild(block);
+          row.appendChild(respiCell);
+          row.appendChild(cells.lotInput);
+          row.appendChild(cells.perempInput);
+          row.appendChild(cells.yesNoWrap);
+          fixedContainer.appendChild(row);
         });
       } else {
-        hintEl.innerText = "Jusqu'à 5 respirateurs mobiles pour " + room + " (le 1er emplacement est obligatoire).";
+        hintEl.innerText = "Jusqu'à 5 respirateurs mobiles pour " + room + " (le 1er emplacement est obligatoire) avec lot, péremption et Oui/Non par ligne.";
         fixedContainer.style.display = 'none';
         mobileContainer.style.display = 'flex';
         mobileContainer.innerHTML = "";
 
         for (let i = 0; i < 5; i++) {
           const selId = `mobile-respi-sel-${i}`;
-          const lotId = `mobile-respi-lot-${i}`;
-          const perempId = `mobile-respi-peremp-${i}`;
-
-          const block = document.createElement('div');
-          block.className = 'respi-block';
+          const row = document.createElement('div');
+          row.className = 'respi-row-line';
 
           const sel = document.createElement('select');
           sel.className = 'form-control';
@@ -804,11 +842,13 @@
             sel.appendChild(opt);
           });
 
-          const { wrapper } = createLotAndPeremptionFields(lotId, perempId);
+          const cells = createRowCells('mobile-respi', i);
 
-          block.appendChild(sel);
-          block.appendChild(wrapper);
-          mobileContainer.appendChild(block);
+          row.appendChild(sel);
+          row.appendChild(cells.lotInput);
+          row.appendChild(cells.perempInput);
+          row.appendChild(cells.yesNoWrap);
+          mobileContainer.appendChild(row);
         }
       }
     }
@@ -873,16 +913,6 @@
       input.classList.toggle('invalid', formatted.length > 0 && !isValid);
     }
 
-    function selectYesNo(field, value, btn) {
-      const container = document.getElementById('group-tuyaux-filtre');
-      container.querySelectorAll('.btn-yesno').forEach(b => {
-        b.classList.remove('active-oui', 'active-non');
-      });
-
-      btn.classList.add(value === 'Oui' ? 'active-oui' : 'active-non');
-      document.getElementById('val-tuyaux-filtre').value = value;
-    }
-
     function formatFrenchDate(isoDateStr) {
       if (!isoDateStr) return "";
       const [y, m, d] = isoDateStr.split('-').map(Number);
@@ -903,11 +933,13 @@
           const cb = document.getElementById(`fixed-respi-cb-${idx}`);
           const lotInp = document.getElementById(`fixed-respi-lot-${idx}`);
           const perempInp = document.getElementById(`fixed-respi-peremp-${idx}`);
+          const checkInp = document.getElementById(`fixed-respi-check-${idx}`);
           if (!cb || !cb.checked) continue;
 
           const respi = cb.value;
           const lot = (lotInp ? lotInp.value : "").trim();
           const peremption = (perempInp ? perempInp.value : "").trim();
+          const tuyauxFiltre = checkInp ? checkInp.value : "";
 
           if (!/^\d{4},\d{4},\d{2}$/.test(lot)) {
             return { error: `N° de lot invalide pour ${respi} (attendu : 4,4,2 chiffres).`, focusEl: lotInp };
@@ -918,8 +950,11 @@
           if (isPeremptionExpired(peremption)) {
             return { error: `La péremption (${peremption}) est dépassée pour ${respi}.`, focusEl: perempInp };
           }
+          if (!tuyauxFiltre) {
+            return { error: `Veuillez sélectionner Oui ou Non pour ${respi}.` };
+          }
 
-          entries.push({ respi, lot, peremption });
+          entries.push({ respi, lot, peremption, tuyauxFiltre });
         }
 
         if (entries.length === 0) {
@@ -932,6 +967,7 @@
         const sel = document.getElementById(`mobile-respi-sel-${i}`);
         const lotInp = document.getElementById(`mobile-respi-lot-${i}`);
         const perempInp = document.getElementById(`mobile-respi-peremp-${i}`);
+        const checkInp = document.getElementById(`mobile-respi-check-${i}`);
         const respi = sel ? sel.value : "";
 
         if (!respi) {
@@ -948,6 +984,7 @@
 
         const lot = (lotInp ? lotInp.value : "").trim();
         const peremption = (perempInp ? perempInp.value : "").trim();
+        const tuyauxFiltre = checkInp ? checkInp.value : "";
 
         if (!/^\d{4},\d{4},\d{2}$/.test(lot)) {
           return { error: `N° de lot invalide pour ${respi} (attendu : 4,4,2 chiffres).`, focusEl: lotInp };
@@ -958,8 +995,11 @@
         if (isPeremptionExpired(peremption)) {
           return { error: `La péremption (${peremption}) est dépassée pour ${respi}.`, focusEl: perempInp };
         }
+        if (!tuyauxFiltre) {
+          return { error: `Veuillez sélectionner Oui ou Non pour ${respi}.`, focusEl: sel };
+        }
 
-        entries.push({ respi, lot, peremption });
+        entries.push({ respi, lot, peremption, tuyauxFiltre });
       }
 
       return { entries };
@@ -984,13 +1024,7 @@
 
       const isoDate = document.getElementById('input-date').value;
       const refTuyaux = document.getElementById('input-ref-tuyaux').value.trim() || DEFAULT_REF_TUYAUX;
-      const tuyauxFiltre = document.getElementById('val-tuyaux-filtre').value;
       const signerName = document.getElementById('select-signature').value;
-
-      if (!tuyauxFiltre) {
-        showFormError("Veuillez répondre Oui ou Non pour Tuyaux / Filtre Machine / Capnomètre / Mapelson.");
-        return;
-      }
 
       if (!signerName) {
         showFormError("Veuillez sélectionner un nom pour " + selectedRole + ".");
@@ -1004,7 +1038,7 @@
         refTuyaux: refTuyaux,
         lot: item.lot,
         peremption: item.peremption,
-        tuyauxFiltre: tuyauxFiltre,
+        tuyauxFiltre: item.tuyauxFiltre,
         sigIde: selectedRole === 'IDE' ? signerName : "",
         sigIade: selectedRole === 'IADE' ? signerName : ""
       }));
@@ -1046,11 +1080,6 @@
     }
 
     function resetFormAfterSubmit() {
-      document.getElementById('val-tuyaux-filtre').value = "";
-      document.querySelectorAll('#group-tuyaux-filtre .btn-yesno').forEach(b => {
-        b.classList.remove('active-oui', 'active-non');
-      });
-
       document.getElementById('select-signature').value = "";
 
       if (selectedRoom) {
