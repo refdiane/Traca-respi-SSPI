@@ -612,7 +612,11 @@
     const VALID_PASS = "2974";
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwQo6rW3H6TTnPaFWLdpwnypXWQcXApxDwMZoLJtAmhkUpX3MBlYVUwBjlsQ5NwGDQy/exec";
 
-    const SSPI_ROOMS = ["SSPI Nord-NORD", "SSPI Nord", "SSPI Sud"];
+    const SSPI_ROOMS = [
+      { sheetName: "SSPI Nord-NORD", buttonLabel: "SSPI Nord-NORD 🥶" },
+      { sheetName: "SSPI Nord", buttonLabel: "SSPI Nord 🗻" },
+      { sheetName: "SSPI Sud", buttonLabel: "SSPI Sud 🌞" }
+    ];
     const DEFAULT_FIXED_NORD_NORD = [
       "201050644 (Servo)",
       "201050643 (Servo)",
@@ -668,12 +672,12 @@
     function renderSspiRooms() {
       const grid = document.getElementById('rooms-grid');
       grid.innerHTML = "";
-      SSPI_ROOMS.forEach(room => {
+      SSPI_ROOMS.forEach(roomObj => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'btn-option';
-        btn.innerText = room;
-        btn.onclick = function() { selectRoom(room, btn); };
+        btn.innerText = roomObj.buttonLabel;
+        btn.onclick = function() { selectRoom(roomObj.sheetName, btn); };
         grid.appendChild(btn);
       });
     }
@@ -683,7 +687,8 @@
       btn.classList.add('selected');
       selectedRoom = room;
 
-      document.getElementById('confirm-room-label').innerText = room;
+      const roomObj = SSPI_ROOMS.find(r => r.sheetName === room);
+      document.getElementById('confirm-room-label').innerText = roomObj ? roomObj.buttonLabel : room;
       document.getElementById('form-box').style.display = 'block';
       document.getElementById('form-error-msg').style.display = 'none';
 
@@ -1178,12 +1183,13 @@
     function renderSynthTableSkeleton() {
       const tbody = document.getElementById('synth-tbody');
       tbody.innerHTML = "";
-      SSPI_ROOMS.forEach(room => {
+      SSPI_ROOMS.forEach(roomObj => {
+        const room = roomObj.sheetName;
         const tr = document.createElement('tr');
 
         const tdRoom = document.createElement('td');
         tdRoom.style.fontWeight = 'bold';
-        tdRoom.innerText = room;
+        tdRoom.innerText = roomObj.buttonLabel;
         tr.appendChild(tdRoom);
 
         ['date', 'respi', 'ref', 'lot', 'peremp', 'checks', 'sig'].forEach(col => {
