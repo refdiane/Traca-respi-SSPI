@@ -766,6 +766,31 @@
       };
     }
 
+    function findDefaultRespiForSlot(room, slotIndex) {
+      if (!Array.isArray(mobileRespiList) || mobileRespiList.length === 0) {
+        return "";
+      }
+
+      const targetNumber = room === "SSPI Sud" ? slotIndex + 6 : slotIndex + 1;
+      const numStr = String(targetNumber);
+
+      const explicitMatch = mobileRespiList.find(item => {
+        const text = String(item || "").trim();
+        const bracketMatch = text.match(/\[(\d+)\]/);
+        if (bracketMatch && bracketMatch[1] === numStr) return true;
+
+        const prefixMatch = text.match(/^(?:respi(?:rateur)?\s*)?0?(\d+)(?:\s*[\-\)\:\.]|\s|$)/i);
+        return prefixMatch && prefixMatch[1] === numStr;
+      });
+
+      if (explicitMatch) {
+        return explicitMatch;
+      }
+
+      const fallbackIndex = room === "SSPI Sud" ? slotIndex + 5 : slotIndex;
+      return mobileRespiList[fallbackIndex] || "";
+    }
+
     function renderRespiInputsForRoom(room) {
       const fixedContainer = document.getElementById('fixed-respi-container');
       const mobileContainer = document.getElementById('mobile-respi-container');
@@ -813,7 +838,8 @@
           fixedContainer.appendChild(row);
         });
       } else {
-        hintEl.innerText = "Jusqu'à 5 respirateurs mobiles pour " + room + " (le 1er emplacement est obligatoire) avec lot, péremption et Oui/Non par ligne.";
+        const rangeLabel = room === "SSPI Sud" ? "[6] à [10]" : "[1] à [5]";
+        hintEl.innerText = `Jusqu'à 5 respirateurs mobiles pour ${room} (pré-sélection ${rangeLabel}, 1er emplacement obligatoire) avec lot, péremption et Oui/Non par ligne.`;
         fixedContainer.style.display = 'none';
         mobileContainer.style.display = 'flex';
         mobileContainer.innerHTML = "";
@@ -841,6 +867,11 @@
             opt.innerText = item;
             sel.appendChild(opt);
           });
+
+          const preselectedValue = findDefaultRespiForSlot(room, i);
+          if (preselectedValue) {
+            sel.value = preselectedValue;
+          }
 
           const cells = createRowCells('mobile-respi', i);
 
