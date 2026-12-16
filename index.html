@@ -219,6 +219,12 @@
       font-weight: bold;
     }
 
+    .form-control:disabled {
+      background-color: #f1f5f9;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
     .form-control:focus {
       outline: none;
       border-color: var(--primary-color);
@@ -242,7 +248,7 @@
 
     .respi-col-headers {
       display: grid;
-      grid-template-columns: minmax(210px, 1.4fr) minmax(135px, 0.9fr) minmax(120px, 0.8fr) minmax(145px, 1fr);
+      grid-template-columns: minmax(230px, 1.4fr) minmax(135px, 0.9fr) minmax(120px, 0.8fr) minmax(145px, 1fr);
       gap: 10px;
       padding: 10px 12px;
       background: var(--secondary-color);
@@ -250,7 +256,7 @@
       font-size: 0.8rem;
       font-weight: 700;
       align-items: center;
-      min-width: 640px;
+      min-width: 660px;
     }
 
     .respi-col-headers span small {
@@ -264,12 +270,12 @@
     .respi-rows-stack {
       display: flex;
       flex-direction: column;
-      min-width: 640px;
+      min-width: 660px;
     }
 
     .respi-row-line {
       display: grid;
-      grid-template-columns: minmax(210px, 1.4fr) minmax(135px, 0.9fr) minmax(120px, 0.8fr) minmax(145px, 1fr);
+      grid-template-columns: minmax(230px, 1.4fr) minmax(135px, 0.9fr) minmax(120px, 0.8fr) minmax(145px, 1fr);
       gap: 10px;
       padding: 10px 12px;
       border-top: 1px solid #e2e8f0;
@@ -281,13 +287,20 @@
       background: #f8fafc;
     }
 
-    .fixed-respi-cell {
+    .respi-selector-cell {
       display: flex;
       align-items: center;
       gap: 8px;
       font-weight: 700;
       font-size: 0.9rem;
       color: var(--secondary-color);
+    }
+
+    .respi-selector-cell input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      cursor: pointer;
     }
 
     .row-yesno-group {
@@ -802,7 +815,7 @@
       const hintEl = document.getElementById('respi-hint');
 
       if (room === "SSPI Nord-NORD") {
-        hintEl.innerText = "Liste fixe des 3 respirateurs de SSPI Nord-NORD : cochez les respirateurs concernés et renseignez lot, péremption et Oui/Non par ligne.";
+        hintEl.innerText = "Liste fixe des 3 respirateurs de SSPI Nord-NORD : cochez les respirateurs présents et renseignez lot, péremption et Oui/Non par ligne.";
         fixedContainer.style.display = 'flex';
         mobileContainer.style.display = 'none';
         fixedContainer.innerHTML = "";
@@ -813,15 +826,13 @@
           row.className = 'respi-row-line';
 
           const respiCell = document.createElement('div');
-          respiCell.className = 'fixed-respi-cell';
+          respiCell.className = 'respi-selector-cell';
 
           const cb = document.createElement('input');
           cb.type = 'checkbox';
           cb.id = cbId;
           cb.value = respi;
           cb.checked = true;
-          cb.style.width = '18px';
-          cb.style.height = '18px';
 
           const label = document.createElement('label');
           label.htmlFor = cbId;
@@ -844,20 +855,31 @@
         });
       } else {
         const rangeLabel = room === "SSPI Sud" ? "[6] à [10]" : "[1] à [5]";
-        hintEl.innerText = `Jusqu'à 5 respirateurs mobiles pour ${room} (pré-sélection ${rangeLabel}, 1er emplacement obligatoire) avec lot, péremption et Oui/Non par ligne.`;
+        hintEl.innerText = `Jusqu'à 5 respirateurs mobiles pour ${room} (pré-sélection ${rangeLabel}, cochez ceux présents) avec lot, péremption et Oui/Non par ligne.`;
         fixedContainer.style.display = 'none';
         mobileContainer.style.display = 'flex';
         mobileContainer.innerHTML = "";
 
         for (let i = 0; i < 5; i++) {
+          const cbId = `mobile-respi-cb-${i}`;
           const selId = `mobile-respi-sel-${i}`;
           const row = document.createElement('div');
           row.className = 'respi-row-line';
 
+          const respiCell = document.createElement('div');
+          respiCell.className = 'respi-selector-cell';
+
+          const preselectedValue = findDefaultRespiForSlot(room, i);
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.id = cbId;
+          cb.checked = i === 0 || Boolean(preselectedValue);
+          cb.title = `Inclure le respirateur ${i + 1}`;
+
           const sel = document.createElement('select');
           sel.className = 'form-control';
           sel.id = selId;
-          if (i === 0) sel.required = true;
 
           const defaultOpt = document.createElement('option');
           defaultOpt.value = "";
@@ -873,14 +895,25 @@
             sel.appendChild(opt);
           });
 
-          const preselectedValue = findDefaultRespiForSlot(room, i);
           if (preselectedValue) {
             sel.value = preselectedValue;
           }
 
+          respiCell.appendChild(cb);
+          respiCell.appendChild(sel);
+
           const cells = createRowCells('mobile-respi', i);
 
-          row.appendChild(sel);
+          function syncRowState() {
+            const enabled = cb.checked;
+            sel.disabled = !enabled;
+            cells.setDisabled(!enabled);
+          }
+
+          cb.onchange = syncRowState;
+          syncRowState();
+
+          row.appendChild(respiCell);
           row.appendChild(cells.lotInput);
           row.appendChild(cells.perempInput);
           row.appendChild(cells.yesNoWrap);
@@ -927,379 +960,3 @@
       const year = parseInt(match[2], 10);
 
       const now = new Date();
-      const currentYear = now.getFullYear();
-      const currentMonth = now.getMonth() + 1;
-
-      return year < currentYear || (year === currentYear && month < currentMonth);
-    }
-
-    function formatPeremptionInput(input) {
-      const digits = input.value.replace(/\D/g, '').slice(0, 6);
-      let formatted = digits;
-      if (digits.length > 2) {
-        formatted = digits.slice(0, 2) + '-' + digits.slice(2, 6);
-      }
-      input.value = formatted;
-
-      const validFormat = /^(0[1-9]|1[0-2])-20\d{2}$/.test(formatted);
-      const expired = validFormat && isPeremptionExpired(formatted);
-      const isValid = validFormat && !expired;
-
-      input.classList.toggle('valid', isValid);
-      input.classList.toggle('invalid', formatted.length > 0 && !isValid);
-    }
-
-    function formatFrenchDate(isoDateStr) {
-      if (!isoDateStr) return "";
-      const [y, m, d] = isoDateStr.split('-').map(Number);
-      const dateObj = new Date(y, m - 1, d);
-      return dateObj.toLocaleDateString('fr-FR', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      });
-    }
-
-    function collectRespiratorEntries(room) {
-      const entries = [];
-      const seenRespi = new Set();
-
-      if (room === "SSPI Nord-NORD") {
-        for (let idx = 0; idx < fixedNordNordList.length; idx++) {
-          const cb = document.getElementById(`fixed-respi-cb-${idx}`);
-          const lotInp = document.getElementById(`fixed-respi-lot-${idx}`);
-          const perempInp = document.getElementById(`fixed-respi-peremp-${idx}`);
-          const checkInp = document.getElementById(`fixed-respi-check-${idx}`);
-          if (!cb || !cb.checked) continue;
-
-          const respi = cb.value;
-          const lot = (lotInp ? lotInp.value : "").trim();
-          const peremption = (perempInp ? perempInp.value : "").trim();
-          const tuyauxFiltre = checkInp ? checkInp.value : "";
-
-          if (!/^\d{4},\d{4},\d{2}$/.test(lot)) {
-            return { error: `N° de lot invalide pour ${respi} (attendu : 4,4,2 chiffres).`, focusEl: lotInp };
-          }
-          if (!/^(0[1-9]|1[0-2])-20\d{2}$/.test(peremption)) {
-            return { error: `Péremption invalide pour ${respi} (attendu : MM-AAAA).`, focusEl: perempInp };
-          }
-          if (isPeremptionExpired(peremption)) {
-            return { error: `La péremption (${peremption}) est dépassée pour ${respi}.`, focusEl: perempInp };
-          }
-          if (!tuyauxFiltre) {
-            return { error: `Veuillez sélectionner Oui ou Non pour ${respi}.` };
-          }
-
-          entries.push({ respi, lot, peremption, tuyauxFiltre });
-        }
-
-        if (entries.length === 0) {
-          return { error: "Veuillez cocher au moins un respirateur pour SSPI Nord-NORD." };
-        }
-        return { entries };
-      }
-
-      for (let i = 0; i < 5; i++) {
-        const sel = document.getElementById(`mobile-respi-sel-${i}`);
-        const lotInp = document.getElementById(`mobile-respi-lot-${i}`);
-        const perempInp = document.getElementById(`mobile-respi-peremp-${i}`);
-        const checkInp = document.getElementById(`mobile-respi-check-${i}`);
-        const respi = sel ? sel.value : "";
-
-        if (!respi) {
-          if (i === 0) {
-            return { error: "Veuillez sélectionner le 1er respirateur.", focusEl: sel };
-          }
-          continue;
-        }
-
-        if (seenRespi.has(respi)) {
-          return { error: `Le respirateur "${respi}" est sélectionné plusieurs fois.`, focusEl: sel };
-        }
-        seenRespi.add(respi);
-
-        const lot = (lotInp ? lotInp.value : "").trim();
-        const peremption = (perempInp ? perempInp.value : "").trim();
-        const tuyauxFiltre = checkInp ? checkInp.value : "";
-
-        if (!/^\d{4},\d{4},\d{2}$/.test(lot)) {
-          return { error: `N° de lot invalide pour ${respi} (attendu : 4,4,2 chiffres).`, focusEl: lotInp };
-        }
-        if (!/^(0[1-9]|1[0-2])-20\d{2}$/.test(peremption)) {
-          return { error: `Péremption invalide pour ${respi} (attendu : MM-AAAA).`, focusEl: perempInp };
-        }
-        if (isPeremptionExpired(peremption)) {
-          return { error: `La péremption (${peremption}) est dépassée pour ${respi}.`, focusEl: perempInp };
-        }
-        if (!tuyauxFiltre) {
-          return { error: `Veuillez sélectionner Oui ou Non pour ${respi}.`, focusEl: sel };
-        }
-
-        entries.push({ respi, lot, peremption, tuyauxFiltre });
-      }
-
-      return { entries };
-    }
-
-    function submitTracaForm(event) {
-      event.preventDefault();
-      const errorMsg = document.getElementById('form-error-msg');
-      errorMsg.style.display = 'none';
-
-      if (!selectedRoom) {
-        showFormError("Veuillez sélectionner une salle SSPI.");
-        return;
-      }
-
-      const collected = collectRespiratorEntries(selectedRoom);
-      if (collected.error) {
-        showFormError(collected.error);
-        if (collected.focusEl) collected.focusEl.focus();
-        return;
-      }
-
-      const isoDate = document.getElementById('input-date').value;
-      const refTuyaux = document.getElementById('input-ref-tuyaux').value.trim() || DEFAULT_REF_TUYAUX;
-      const signerName = document.getElementById('select-signature').value;
-
-      if (!signerName) {
-        showFormError("Veuillez sélectionner un nom pour " + selectedRole + ".");
-        return;
-      }
-
-      const formattedDate = formatFrenchDate(isoDate);
-      const rows = collected.entries.map(item => ({
-        date: formattedDate,
-        respi: item.respi,
-        refTuyaux: refTuyaux,
-        lot: item.lot,
-        peremption: item.peremption,
-        tuyauxFiltre: item.tuyauxFiltre,
-        sigIde: selectedRole === 'IDE' ? signerName : "",
-        sigIade: selectedRole === 'IADE' ? signerName : ""
-      }));
-
-      const submitBtn = document.getElementById('btn-submit');
-      submitBtn.disabled = true;
-      document.getElementById('sync-status').innerText = "Enregistrement...";
-
-      const formData = new URLSearchParams();
-      formData.append('room', selectedRoom);
-      formData.append('rowsJson', JSON.stringify(rows));
-
-      fetch(SCRIPT_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: formData.toString()
-      })
-      .then(() => {
-        document.getElementById('sync-status').innerText = "Enregistré (" + selectedRoom + ") !";
-        alert("Traçabilité enregistrée (" + rows.length + " ligne(s)) pour " + selectedRoom + " !");
-        resetFormAfterSubmit();
-        setTimeout(fetchSheetData, 1500);
-      })
-      .catch(err => {
-        console.error("Erreur d'envoi :", err);
-        document.getElementById('sync-status').innerText = "Erreur de synchronisation";
-        showFormError("Erreur réseau lors de l'enregistrement. Vérifiez votre connexion.");
-      })
-      .finally(() => {
-        submitBtn.disabled = false;
-      });
-    }
-
-    function showFormError(msg) {
-      const errorMsg = document.getElementById('form-error-msg');
-      errorMsg.innerText = msg;
-      errorMsg.style.display = 'block';
-    }
-
-    function resetFormAfterSubmit() {
-      document.getElementById('select-signature').value = "";
-
-      if (selectedRoom) {
-        renderRespiInputsForRoom(selectedRoom);
-      }
-    }
-
-    function fetchSheetData() {
-      if (!SCRIPT_URL || SCRIPT_URL === "VOTRE_URL_APPS_SCRIPT_SSPI_ICI") {
-        document.getElementById('sync-status').innerText = "URL Script SSPI à configurer";
-        return;
-      }
-
-      document.getElementById('sync-status').innerText = "Synchronisation...";
-      fetch(SCRIPT_URL)
-        .then(response => response.json())
-        .then(data => {
-          if (Array.isArray(data.fixedNordNordRespi) && data.fixedNordNordRespi.length > 0) {
-            fixedNordNordList = data.fixedNordNordRespi;
-          }
-          if (Array.isArray(data.respiSspiList)) {
-            mobileRespiList = data.respiSspiList;
-          }
-          if (Array.isArray(data.ideList)) {
-            ideList = data.ideList;
-          }
-          if (Array.isArray(data.iadeList)) {
-            iadeList = data.iadeList;
-          }
-          if (data.fixedRefTuyaux) {
-            document.getElementById('input-ref-tuyaux').value = data.fixedRefTuyaux;
-          }
-
-          if (selectedRoom) {
-            renderRespiInputsForRoom(selectedRoom);
-          }
-          refreshSignerDropdown();
-
-          if (data.latestByRoom) {
-            updateSynthTable(data.latestByRoom);
-          }
-          document.getElementById('sync-status').innerText = "À jour";
-        })
-        .catch(err => {
-          console.error("Erreur de récupération :", err);
-          document.getElementById('sync-status').innerText = "Hors ligne";
-        });
-    }
-
-    function populateDropdown(selectId, items, placeholder) {
-      const select = document.getElementById(selectId);
-      const currentVal = select.value;
-      select.innerHTML = `<option value="">${placeholder}</option>`;
-      items.forEach(item => {
-        const opt = document.createElement('option');
-        opt.value = item;
-        opt.innerText = item;
-        select.appendChild(opt);
-      });
-      if (currentVal && items.includes(currentVal)) {
-        select.value = currentVal;
-      }
-    }
-
-    function renderSynthTableSkeleton() {
-      const tbody = document.getElementById('synth-tbody');
-      tbody.innerHTML = "";
-      SSPI_ROOMS.forEach(roomObj => {
-        const room = roomObj.sheetName;
-        const tr = document.createElement('tr');
-
-        const tdRoom = document.createElement('td');
-        tdRoom.style.fontWeight = 'bold';
-        tdRoom.innerText = roomObj.buttonLabel;
-        tr.appendChild(tdRoom);
-
-        ['date', 'respi', 'ref', 'lot', 'peremp', 'checks', 'sig'].forEach(col => {
-          const td = document.createElement('td');
-          td.id = `cell-${room}-${col}`;
-          td.innerText = '-';
-          tr.appendChild(td);
-        });
-
-        tbody.appendChild(tr);
-      });
-    }
-
-    function parseEntryDate(dateStr) {
-      if (!dateStr) return null;
-
-      const isoMatch = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (isoMatch) {
-        return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
-      }
-
-      const slashMatch = String(dateStr).trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
-      if (slashMatch) {
-        return new Date(Number(slashMatch[3]), Number(slashMatch[2]) - 1, Number(slashMatch[1]));
-      }
-
-      const monthsFr = {
-        janvier: 0, février: 1, fevrier: 1, mars: 2, avril: 3, mai: 4, juin: 5,
-        juillet: 6, août: 7, aout: 7, septembre: 8, octobre: 9, novembre: 10, décembre: 11, decembre: 11
-      };
-      const frMatch = String(dateStr).trim().toLowerCase().match(/^(\d{1,2})\s+([a-zéûôà]+)\s+(\d{4})$/);
-      if (frMatch && monthsFr[frMatch[2]] !== undefined) {
-        return new Date(Number(frMatch[3]), monthsFr[frMatch[2]], Number(frMatch[1]));
-      }
-
-      const fallback = new Date(dateStr);
-      return isNaN(fallback.getTime()) ? null : fallback;
-    }
-
-    function getDaysElapsed(dateStr) {
-      const parsed = parseEntryDate(dateStr);
-      if (!parsed) return null;
-
-      const now = new Date();
-      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const entryMidnight = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
-      const diffMs = todayMidnight - entryMidnight;
-
-      return Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    }
-
-    function updateSynthTable(latestByRoom) {
-      Object.keys(latestByRoom).forEach(room => {
-        const info = latestByRoom[room];
-        if (!info) return;
-
-        const daysElapsed = getDaysElapsed(info.date);
-        const isCircuitOverdue = daysElapsed !== null && daysElapsed >= 8;
-
-        const dateCell = document.getElementById(`cell-${room}-date`);
-        if (dateCell) {
-          if (!info.date) {
-            dateCell.innerText = '-';
-          } else if (isCircuitOverdue) {
-            dateCell.innerHTML = `${info.date} <span class="badge-warn">${daysElapsed} j</span>`;
-          } else {
-            dateCell.innerText = info.date;
-          }
-        }
-
-        setCellText(`cell-${room}-respi`, info.respi || '-');
-        setCellText(`cell-${room}-ref`, info.refTuyaux || DEFAULT_REF_TUYAUX);
-        setCellText(`cell-${room}-lot`, info.lot || '-');
-        setCellText(`cell-${room}-peremp`, info.peremption || '-');
-        setCellText(`cell-${room}-sig`, info.signature || '-');
-
-        const checkCell = document.getElementById(`cell-${room}-checks`);
-        if (checkCell) {
-          if (!info.tuyauxFiltre) {
-            checkCell.innerText = '-';
-          } else if (info.tuyauxFiltre === 'Oui') {
-            checkCell.innerHTML = '<span class="badge-ok">Oui</span>';
-          } else {
-            checkCell.innerHTML = `<span class="badge-ko">${info.tuyauxFiltre}</span>`;
-          }
-        }
-      });
-    }
-
-    function setCellText(id, text) {
-      const el = document.getElementById(id);
-      if (el) el.innerText = text;
-    }
-
-    document.addEventListener("DOMContentLoaded", function() {
-      checkAuthOnLoad();
-      renderSspiRooms();
-      renderSynthTableSkeleton();
-
-      const today = new Date().toLocaleDateString('fr-FR', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
-      document.getElementById('timestamp-display').innerText = 'Date du jour : ' + today;
-      document.getElementById('input-date').value = new Date().toISOString().slice(0, 10);
-
-      fetchSheetData();
-    });
-  </script>
-</body>
-</html>
