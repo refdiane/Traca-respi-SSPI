@@ -643,6 +643,7 @@
     let mobileRespiList = [];
     let ideList = [];
     let iadeList = [];
+    let sessionEntriesByRoom = {};
 
     function checkAuthOnLoad() {
       const savedAuth = localStorage.getItem("traca_respi_sspi_auth");
@@ -1086,151 +1087,6 @@
       return { entries };
     }
 
-    function submitTracaForm(event) {
-      event.preventDefault();
-      const errorMsg = document.getElementById('form-error-msg');
-      errorMsg.style.display = 'none';
-
-      if (!selectedRoom) {
-        showFormError("Veuillez sélectionner une salle SSPI.");
-        return;
-      }
-
-      const collected = collectRespiratorEntries(selectedRoom);
-      if (collected.error) {
-        showFormError(collected.error);
-        if (collected.focusEl) collected.focusEl.focus();
-        return;
-      }
-
-      const isoDate = document.getElementById('input-date').value;
-      const refTuyaux = document.getElementById('input-ref-tuyaux').value.trim() || DEFAULT_REF_TUYAUX;
-      const signerName = document.getElementById('select-signature').value;
-
-      if (!signerName) {
-        showFormError("Veuillez sélectionner un nom pour " + selectedRole + ".");
-        return;
-      }
-
-      const formattedDate = formatFrenchDate(isoDate);
-      const rows = collected.entries.map(item => ({
-        date: formattedDate,
-        respi: item.respi,
-        refTuyaux: refTuyaux,
-        lot: item.lot,
-        peremption: item.peremption,
-        tuyauxFiltre: item.tuyauxFiltre,
-        sigIde: selectedRole === 'IDE' ? signerName : "",
-        sigIade: selectedRole === 'IADE' ? signerName : ""
-      }));
-
-      const submitBtn = document.getElementById('btn-submit');
-      submitBtn.disabled = true;
-      document.getElementById('sync-status').innerText = "Enregistrement...";
-
-      const formData = new URLSearchParams();
-      formData.append('room', selectedRoom);
-      formData.append('rowsJson', JSON.stringify(rows));
-            recordSessionRoomEntries(selectedRoom, rows);
-
-
-      fetch(SCRIPT_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: formData.toString()
-      })
-      .then(() => {
-        document.getElementById('sync-status').innerText = "Enregistré (" + selectedRoom + ") !";
-        alert("Traçabilité enregistrée (" + rows.length + " ligne(s)) pour " + selectedRoom + " !");
-        resetFormAfterSubmit();
-        setTimeout(fetchSheetData, 1500);
-      })
-      .catch(err => {
-        console.error("Erreur d'envoi :", err);
-        document.getElementById('sync-status').innerText = "Erreur de synchronisation";
-        showFormError("Erreur réseau lors de l'enregistrement. Vérifiez votre connexion.");
-      })
-      .finally(() => {
-        submitBtn.disabled = false;
-      });
-    }
-
-    function showFormError(msg) {
-      const errorMsg = document.getElementById('form-error-msg');
-      errorMsg.innerText = msg;
-      errorMsg.style.display = 'block';
-    }
-
-    function resetFormAfterSubmit() {
-      document.getElementById('select-signature').value = "";
-
-      if (selectedRoom) {
-        renderRespiInputsForRoom(selectedRoom);
-      }
-    }
-
-        function fetchSheetData() {
-      if (!SCRIPT_URL || SCRIPT_URL === "VOTRE_URL_APPS_SCRIPT_SSPI_ICI") {
-        document.getElementById('sync-status').innerText = "URL Script SSPI à configurer";
-        return;
-      }
-
-      document.getElementById('sync-status').innerText = "Synchronisation...";
-      fetch(SCRIPT_URL)
-        .then(response => response.json())
-        .then(data => {
-          if (Array.isArray(data.fixedNordNordRespi) && data.fixedNordNordRespi.length > 0) {
-            fixedNordNordList = data.fixedNordNordRespi;
-          }
-          if (Array.isArray(data.respiSspiList)) {
-            mobileRespiList = data.respiSspiList;
-          }
-          if (Array.isArray(data.ideList)) {
-            ideList = data.ideList;
-          }
-          if (Array.isArray(data.iadeList)) {
-            iadeList = data.iadeList;
-          }
-          if (data.fixedRefTuyaux) {
-            document.getElementById('input-ref-tuyaux').value = data.fixedRefTuyaux;
-          }
-
-          if (selectedRoom) {
-            renderRespiInputsForRoom(selectedRoom);
-          }
-          refreshSignerDropdown();
-
-          // <-- C'est ici que tu remplaces l'ancien "if (data.latestByRoom)"
-          if (data.latestByRoom || data.entriesByRoom || data.rowsByRoom) {
-            updateSynthTable(data.latestByRoom, data.entriesByRoom || data.rowsByRoom);
-          }
-
-          document.getElementById('sync-status').innerText = "À jour";
-        })
-        .catch(err => {
-          console.error("Erreur de récupération :", err);
-          document.getElementById('sync-status').innerText = "Hors ligne";
-        });
-    }
-
-       function populateDropdown(selectId, items, placeholder) {
-      const select = document.getElementById(selectId);
-      const currentVal = select.value;
-      select.innerHTML = `<option value="">${placeholder}</option>`;
-      items.forEach(item => {
-        const opt = document.createElement('option');
-        opt.value = item;
-        opt.innerText = item;
-        select.appendChild(opt);
-      });
-      if (currentVal && items.includes(currentVal)) {
-        select.value = currentVal;
-      }
-    }
-
-       let sessionEntriesByRoom = {};
-
     function recordSessionRoomEntries(room, rows) {
       if (!room || !Array.isArray(rows) || rows.length === 0) return;
 
@@ -1269,6 +1125,147 @@
       });
     }
 
+    function submitTracaForm(event) {
+      event.preventDefault();
+      const errorMsg = document.getElementById('form-error-msg');
+      errorMsg.style.display = 'none';
+
+      if (!selectedRoom) {
+        showFormError("Veuillez sélectionner une salle SSPI.");
+        return;
+      }
+
+      const collected = collectRespiratorEntries(selectedRoom);
+      if (collected.error) {
+        showFormError(collected.error);
+        if (collected.focusEl) collected.focusEl.focus();
+        return;
+      }
+
+      const isoDate = document.getElementById('input-date').value;
+      const refTuyaux = document.getElementById('input-ref-tuyaux').value.trim() || DEFAULT_REF_TUYAUX;
+      const signerName = document.getElementById('select-signature').value;
+
+      if (!signerName) {
+        showFormError("Veuillez sélectionner un nom pour " + selectedRole + ".");
+        return;
+      }
+
+      const formattedDate = formatFrenchDate(isoDate);
+      const rows = collected.entries.map(item => ({
+        date: formattedDate,
+        respi: item.respi,
+        refTuyaux: refTuyaux,
+        lot: item.lot,
+        peremption: item.peremption,
+        tuyauxFiltre: item.tuyauxFiltre,
+        sigIde: selectedRole === 'IDE' ? signerName : "",
+        sigIade: selectedRole === 'IADE' ? signerName : ""
+      }));
+
+      recordSessionRoomEntries(selectedRoom, rows);
+
+      const submitBtn = document.getElementById('btn-submit');
+      submitBtn.disabled = true;
+      document.getElementById('sync-status').innerText = "Enregistrement...";
+
+      const formData = new URLSearchParams();
+      formData.append('room', selectedRoom);
+      formData.append('rowsJson', JSON.stringify(rows));
+
+      fetch(SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: formData.toString()
+      })
+      .then(() => {
+        document.getElementById('sync-status').innerText = "Enregistré (" + selectedRoom + ") !";
+        alert("Traçabilité enregistrée (" + rows.length + " ligne(s)) pour " + selectedRoom + " !");
+        resetFormAfterSubmit();
+        setTimeout(fetchSheetData, 1500);
+      })
+      .catch(err => {
+        console.error("Erreur d'envoi :", err);
+        document.getElementById('sync-status').innerText = "Erreur de synchronisation";
+        showFormError("Erreur réseau lors de l'enregistrement. Vérifiez votre connexion.");
+      })
+      .finally(() => {
+        submitBtn.disabled = false;
+      });
+    }
+
+    function showFormError(msg) {
+      const errorMsg = document.getElementById('form-error-msg');
+      errorMsg.innerText = msg;
+      errorMsg.style.display = 'block';
+    }
+
+    function resetFormAfterSubmit() {
+      document.getElementById('select-signature').value = "";
+
+      if (selectedRoom) {
+        renderRespiInputsForRoom(selectedRoom);
+      }
+    }
+
+    function fetchSheetData() {
+      if (!SCRIPT_URL || SCRIPT_URL === "VOTRE_URL_APPS_SCRIPT_SSPI_ICI") {
+        document.getElementById('sync-status').innerText = "URL Script SSPI à configurer";
+        return;
+      }
+
+      document.getElementById('sync-status').innerText = "Synchronisation...";
+      fetch(SCRIPT_URL)
+        .then(response => response.json())
+        .then(data => {
+          if (Array.isArray(data.fixedNordNordRespi) && data.fixedNordNordRespi.length > 0) {
+            fixedNordNordList = data.fixedNordNordRespi;
+          }
+          if (Array.isArray(data.respiSspiList)) {
+            mobileRespiList = data.respiSspiList;
+          }
+          if (Array.isArray(data.ideList)) {
+            ideList = data.ideList;
+          }
+          if (Array.isArray(data.iadeList)) {
+            iadeList = data.iadeList;
+          }
+          if (data.fixedRefTuyaux) {
+            document.getElementById('input-ref-tuyaux').value = data.fixedRefTuyaux;
+          }
+
+          if (selectedRoom) {
+            renderRespiInputsForRoom(selectedRoom);
+          }
+          refreshSignerDropdown();
+
+          if (data.latestByRoom || data.entriesByRoom || data.rowsByRoom) {
+            updateSynthTable(data.latestByRoom, data.entriesByRoom || data.rowsByRoom);
+          }
+          document.getElementById('sync-status').innerText = "À jour";
+        })
+        .catch(err => {
+          console.error("Erreur de récupération :", err);
+          document.getElementById('sync-status').innerText = "Hors ligne";
+        });
+    }
+
+    function populateDropdown(selectId, items, placeholder) {
+      const select = document.getElementById(selectId);
+      const currentVal = select.value;
+      select.innerHTML = `<option value="">${placeholder}</option>`;
+      items.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item;
+        opt.innerText = item;
+        select.appendChild(opt);
+      });
+      if (currentVal && items.includes(currentVal)) {
+        select.value = currentVal;
+      }
+    }
+
     function renderSynthTableSkeleton() {
       const tbody = document.getElementById('synth-tbody');
       tbody.innerHTML = "";
@@ -1289,6 +1286,44 @@
 
         tbody.appendChild(tr);
       });
+    }
+
+    function parseEntryDate(dateStr) {
+      if (!dateStr) return null;
+
+      const isoMatch = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (isoMatch) {
+        return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+      }
+
+      const slashMatch = String(dateStr).trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+      if (slashMatch) {
+        return new Date(Number(slashMatch[3]), Number(slashMatch[2]) - 1, Number(slashMatch[1]));
+      }
+
+      const monthsFr = {
+        janvier: 0, février: 1, fevrier: 1, mars: 2, avril: 3, mai: 4, juin: 5,
+        juillet: 6, août: 7, aout: 7, septembre: 8, octobre: 9, novembre: 10, décembre: 11, decembre: 11
+      };
+      const frMatch = String(dateStr).trim().toLowerCase().match(/^(\d{1,2})\s+([a-zéûôà]+)\s+(\d{4})$/);
+      if (frMatch && monthsFr[frMatch[2]] !== undefined) {
+        return new Date(Number(frMatch[3]), monthsFr[frMatch[2]], Number(frMatch[1]));
+      }
+
+      const fallback = new Date(dateStr);
+      return isNaN(fallback.getTime()) ? null : fallback;
+    }
+
+    function getDaysElapsed(dateStr) {
+      const parsed = parseEntryDate(dateStr);
+      if (!parsed) return null;
+
+      const now = new Date();
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const entryMidnight = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+      const diffMs = todayMidnight - entryMidnight;
+
+      return Math.floor(diffMs / (1000 * 60 * 60 * 24));
     }
 
     function buildSingleRoomRow(roomLabel, info) {
@@ -1368,87 +1403,6 @@
           });
         }
       });
-    }
-
-    function parseEntryDate(dateStr) {
-      if (!dateStr) return null;
-
-      const isoMatch = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (isoMatch) {
-        return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
-      }
-
-      const slashMatch = String(dateStr).trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
-      if (slashMatch) {
-        return new Date(Number(slashMatch[3]), Number(slashMatch[2]) - 1, Number(slashMatch[1]));
-      }
-
-      const monthsFr = {
-        janvier: 0, février: 1, fevrier: 1, mars: 2, avril: 3, mai: 4, juin: 5,
-        juillet: 6, août: 7, aout: 7, septembre: 8, octobre: 9, novembre: 10, décembre: 11, decembre: 11
-      };
-      const frMatch = String(dateStr).trim().toLowerCase().match(/^(\d{1,2})\s+([a-zéûôà]+)\s+(\d{4})$/);
-      if (frMatch && monthsFr[frMatch[2]] !== undefined) {
-        return new Date(Number(frMatch[3]), monthsFr[frMatch[2]], Number(frMatch[1]));
-      }
-
-      const fallback = new Date(dateStr);
-      return isNaN(fallback.getTime()) ? null : fallback;
-    }
-
-    function getDaysElapsed(dateStr) {
-      const parsed = parseEntryDate(dateStr);
-      if (!parsed) return null;
-
-      const now = new Date();
-      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const entryMidnight = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
-      const diffMs = todayMidnight - entryMidnight;
-
-      return Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    }
-
-    function updateSynthTable(latestByRoom) {
-      Object.keys(latestByRoom).forEach(room => {
-        const info = latestByRoom[room];
-        if (!info) return;
-
-        const daysElapsed = getDaysElapsed(info.date);
-        const isCircuitOverdue = daysElapsed !== null && daysElapsed >= 8;
-
-        const dateCell = document.getElementById(`cell-${room}-date`);
-        if (dateCell) {
-          if (!info.date) {
-            dateCell.innerText = '-';
-          } else if (isCircuitOverdue) {
-            dateCell.innerHTML = `${info.date} <span class="badge-warn">${daysElapsed} j</span>`;
-          } else {
-            dateCell.innerText = info.date;
-          }
-        }
-
-        setCellText(`cell-${room}-respi`, info.respi || '-');
-        setCellText(`cell-${room}-ref`, info.refTuyaux || DEFAULT_REF_TUYAUX);
-        setCellText(`cell-${room}-lot`, info.lot || '-');
-        setCellText(`cell-${room}-peremp`, info.peremption || '-');
-        setCellText(`cell-${room}-sig`, info.signature || '-');
-
-        const checkCell = document.getElementById(`cell-${room}-checks`);
-        if (checkCell) {
-          if (!info.tuyauxFiltre) {
-            checkCell.innerText = '-';
-          } else if (info.tuyauxFiltre === 'Oui') {
-            checkCell.innerHTML = '<span class="badge-ok">Oui</span>';
-          } else {
-            checkCell.innerHTML = `<span class="badge-ko">${info.tuyauxFiltre}</span>`;
-          }
-        }
-      });
-    }
-
-    function setCellText(id, text) {
-      const el = document.getElementById(id);
-      if (el) el.innerText = text;
     }
 
     document.addEventListener("DOMContentLoaded", function() {
