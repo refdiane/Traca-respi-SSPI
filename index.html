@@ -1,1434 +1,579 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Traça respi SSPI</title>
-
-  <link rel="apple-touch-icon" href="./logo-sspi.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="./logo-sspi.png">
-  <link rel="shortcut icon" href="./logo-sspi.png">
-  <link rel="manifest" href='data:application/manifest+json,{"name":"Traça respi SSPI","short_name":"Traça SSPI","start_url":"./","display":"standalone","icons":[{"src":"./logo-sspi.png","sizes":"192x192","type":"image/png"},{"src":"./logo-sspi.png","sizes":"512x512","type":"image/png"}]}'>
-  <meta name="mobile-web-app-title" content="Traça respi SSPI">
-  <meta name="application-name" content="Traça respi SSPI">
-  <meta name="mobile-web-app-capable" content="yes">
-
-  <style>
-    :root {
-      --primary-color: #00a8e8;
-      --primary-dark: #007eb0;
-      --secondary-color: #1b365d;
-      --bg-color: #f4f6f8;
-      --card-bg: #ffffff;
-      --text-color: #2c3e50;
-      --color-green: #2ecc71;
-      --color-orange: #f39c12;
-      --color-red: #d93829;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-    }
-
-    body {
-      background-color: var(--bg-color);
-      color: var(--text-color);
-      padding-bottom: 70px;
-    }
-
-    header {
-      background-color: var(--primary-color);
-      color: white;
-      padding: 12px 20px;
-      display: flex;
-      align-items: center;
-      gap: 15px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-    }
-
-    .app-logo {
-      width: 68px;
-      height: 68px;
-      border-radius: 10px;
-      object-fit: cover;
-      border: 2px solid #ffffff;
-      background-color: #0d1f3a;
-      flex-shrink: 0;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-    }
-
-    header h1 {
-      font-size: 1.55rem;
-      margin: 0;
-      text-align: left;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
-    }
-
-    header p {
-      font-size: 0.82rem;
-      margin-top: 4px;
-      opacity: 0.98;
-      text-align: left;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
-    }
-
-    nav.tabs {
-      display: flex;
-      background: #fff;
-      border-bottom: 2px solid #ddd;
-    }
-
-    .tab-btn {
-      flex: 1;
-      padding: 13px;
-      border: none;
-      background: none;
-      font-size: 0.98rem;
-      font-weight: bold;
-      color: #7f8c8d;
-      cursor: pointer;
-      border-bottom: 3px solid transparent;
-    }
-
-    .tab-btn.active {
-      color: var(--primary-dark);
-      border-bottom-color: var(--primary-color);
-    }
-
-    .tab-content {
-      display: none;
-      padding: 15px;
-      max-width: 1050px;
-      margin: 0 auto;
-    }
-
-    .tab-content.active {
-      display: block;
-    }
-
-    .step-box {
-      background: var(--card-bg);
-      border-radius: 10px;
-      padding: 16px;
-      margin-bottom: 15px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
-    }
-
-    .step-title {
-      font-size: 1rem;
-      font-weight: bold;
-      margin-bottom: 12px;
-      text-align: center;
-      background: #eef2f5;
-      padding: 9px;
-      border-radius: 6px;
-      color: var(--secondary-color);
-    }
-
-    .grid-buttons {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-    }
-
-    .btn-option {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 13px 10px;
-      border: 2px solid #dce1e7;
-      border-radius: 8px;
-      background: #fff;
-      font-size: 0.95rem;
-      font-weight: bold;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.15s ease;
-    }
-
-    .btn-option:hover {
-      border-color: var(--primary-color);
-    }
-
-    .btn-option.selected {
-      border-color: var(--primary-color);
-      background-color: #e6f7fd;
-      color: var(--primary-dark);
-      transform: scale(1.02);
-    }
-
-    .room-banner {
-      background: #fff8e7;
-      border: 2px solid #f39c12;
-      border-radius: 8px;
-      padding: 12px;
-      margin-bottom: 16px;
-      text-align: center;
-    }
-
-    .room-banner .label {
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      color: #7f8c8d;
-      font-weight: bold;
-    }
-
-    .room-banner .value {
-      font-size: 1.35rem;
-      font-weight: 900;
-      color: var(--secondary-color);
-      margin-top: 2px;
-    }
-
-    .form-group {
-      margin-bottom: 18px;
-    }
-
-    .form-label {
-      display: block;
-      font-weight: bold;
-      font-size: 0.95rem;
-      margin-bottom: 6px;
-      color: #2c3e50;
-    }
-
-    .form-hint {
-      display: block;
-      font-size: 0.8rem;
-      color: #64748b;
-      margin-bottom: 8px;
-    }
-
-    .form-control {
-      width: 100%;
-      padding: 10px 11px;
-      border: 2px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.92rem;
-      background: #fff;
-      color: #1e293b;
-    }
-
-    .form-control[readonly] {
-      background-color: #f1f5f9;
-      color: #334155;
-      font-weight: bold;
-    }
-
-    .form-control:disabled {
-      background-color: #f1f5f9;
-      color: #94a3b8;
-      cursor: not-allowed;
-    }
-
-    .form-control:focus {
-      outline: none;
-      border-color: var(--primary-color);
-    }
-
-    .form-control.invalid {
-      border-color: var(--color-red);
-      background-color: #fff5f5;
-    }
-
-    .form-control.valid {
-      border-color: var(--color-green);
-    }
-
-    .respi-matrix-wrapper {
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      overflow-x: auto;
-      background: #ffffff;
-    }
-
-    .respi-col-headers {
-      display: grid;
-      grid-template-columns: minmax(230px, 1.4fr) minmax(135px, 0.9fr) minmax(120px, 0.8fr) minmax(145px, 1fr);
-      gap: 10px;
-      padding: 10px 12px;
-      background: var(--secondary-color);
-      color: #ffffff;
-      font-size: 0.8rem;
-      font-weight: 700;
-      align-items: center;
-      min-width: 660px;
-    }
-
-    .respi-col-headers span small {
-      display: block;
-      font-weight: 400;
-      font-size: 0.7rem;
-      opacity: 0.85;
-      margin-top: 2px;
-    }
-
-    .respi-rows-stack {
-      display: flex;
-      flex-direction: column;
-      min-width: 660px;
-    }
-
-    .respi-row-line {
-      display: grid;
-      grid-template-columns: minmax(230px, 1.4fr) minmax(135px, 0.9fr) minmax(120px, 0.8fr) minmax(145px, 1fr);
-      gap: 10px;
-      padding: 10px 12px;
-      border-top: 1px solid #e2e8f0;
-      align-items: center;
-      background: #ffffff;
-    }
-
-    .respi-row-line:nth-child(even) {
-      background: #f8fafc;
-    }
-
-    .respi-selector-cell {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 0.9rem;
-      color: var(--secondary-color);
-    }
-
-    .respi-selector-cell input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      flex-shrink: 0;
-      cursor: pointer;
-    }
-
-    .row-yesno-group {
-      display: flex;
-      gap: 6px;
-    }
-
-    .btn-row-yesno {
-      flex: 1;
-      padding: 9px 6px;
-      border: 2px solid #cbd5e1;
-      border-radius: 7px;
-      background: #f8fafc;
-      font-weight: 700;
-      font-size: 0.85rem;
-      cursor: pointer;
-      color: #475569;
-      transition: all 0.15s ease;
-    }
-
-    .btn-row-yesno:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
-
-    .btn-row-yesno.active-oui {
-      background-color: var(--color-green);
-      border-color: #27ae60;
-      color: #ffffff;
-    }
-
-    .btn-row-yesno.active-non {
-      background-color: var(--color-red);
-      border-color: #ad271b;
-      color: #ffffff;
-    }
-
-    .role-toggle-group {
-      display: flex;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .btn-role {
-      flex: 1;
-      padding: 11px;
-      border: 2px solid #cbd5e1;
-      border-radius: 8px;
-      background: #f8fafc;
-      font-weight: bold;
-      font-size: 0.95rem;
-      cursor: pointer;
-      color: #475569;
-      transition: all 0.15s ease;
-    }
-
-    .btn-role.active {
-      background-color: var(--primary-color);
-      border-color: var(--primary-dark);
-      color: #ffffff;
-    }
-
-    .btn-submit {
-      width: 100%;
-      padding: 14px;
-      background-color: var(--primary-color);
-      color: white;
-      border: none;
-      border-radius: 8px;
-      font-size: 1.05rem;
-      font-weight: bold;
-      cursor: pointer;
-      margin-top: 8px;
-      box-shadow: 0 3px 8px rgba(0, 168, 232, 0.3);
-    }
-
-    .btn-submit:hover {
-      background-color: var(--primary-dark);
-    }
-
-    .btn-submit:disabled {
-      background-color: #95a5a6;
-      cursor: not-allowed;
-      box-shadow: none;
-    }
-
-    .validation-msg {
-      color: var(--color-red);
-      font-size: 0.85rem;
-      font-weight: bold;
-      margin-top: 8px;
-      display: none;
-      text-align: center;
-    }
-
-    .timestamp-box {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 0.85rem;
-      color: #7f8c8d;
-      margin-bottom: 12px;
-    }
-
-    .btn-refresh {
-      background: var(--primary-color);
-      color: white;
-      border: none;
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-size: 0.82rem;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    .btn-refresh:hover {
-      background: var(--primary-dark);
-    }
-
-    .table-wrapper {
-      overflow-x: auto;
-      background: white;
-      border-radius: 8px;
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-    }
-
-    table.synth-table {
-      width: 100%;
-      border-collapse: collapse;
-      min-width: 650px;
-    }
-
-    table.synth-table th,
-    table.synth-table td {
-      padding: 8px 6px;
-      text-align: center;
-      border: 1px solid #eee;
-      font-size: 0.82rem;
-    }
-
-    table.synth-table th {
-      background: var(--secondary-color);
-      color: white;
-    }
-
-    .badge-ok {
-      background: #dcfce7;
-      color: #166534;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: bold;
-    }
-
-    .badge-ko {
-      background: #fee2e2;
-      color: #991b1b;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: bold;
-    }
-
-    .badge-warn {
-      background: #fef3c7;
-      color: #92400e;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: bold;
-    }
-
-    #sync-status {
-      position: fixed;
-      bottom: 15px;
-      right: 15px;
-      background: #34495e;
-      color: white;
-      padding: 8px 15px;
-      border-radius: 20px;
-      font-size: 0.8rem;
-      z-index: 1000;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traça respi SSPI</title>
+<link rel="apple-touch-icon" href="./logo-sspi.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./logo-sspi.png">
+<link rel="shortcut icon" href="./logo-sspi.png">
+<link rel="manifest" href='data:application/manifest+json,{"name":"Traça respi SSPI","short_name":"Traça SSPI","start_url":"./","display":"standalone","icons":[{"src":"./logo-sspi.png","sizes":"192x192","type":"image/png"},{"src":"./logo-sspi.png","sizes":"512x512","type":"image/png"}]}'>
+<meta name="mobile-web-app-title" content="Traça respi SSPI">
+<meta name="application-name" content="Traça respi SSPI">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root {
+  --primary-color: #00a8e8;
+  --primary-dark: #007eb0;
+  --secondary-color: #1b365d;
+  --bg-color: #f4f6f8;
+  --card-bg: #ffffff;
+  --text-color: #2c3e50;
+  --color-green: #2ecc71;
+  --color-orange: #f39c12;
+  --color-red: #d93829;
+}
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+body {
+  background-color: var(--bg-color);
+  color: var(--text-color);
+  padding-bottom: 70px;
+}
+header {
+  background-color: var(--primary-color);
+  color: white;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+.app-logo {
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 2px solid #ffffff;
+  background-color: #0d1f3a;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+header h1 {
+  font-size: 1.55rem;
+  margin: 0;
+  text-align: left;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+header p {
+  font-size: 0.82rem;
+  margin-top: 4px;
+  opacity: 0.98;
+  text-align: left;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+nav.tabs {
+  display: flex;
+  background: #fff;
+  border-bottom: 2px solid #ddd;
+}
+.tab-btn {
+  flex: 1;
+  padding: 13px;
+  border: none;
+  background: none;
+  font-size: 0.98rem;
+  font-weight: bold;
+  color: #7f8c8d;
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+}
+.tab-btn.active {
+  color: var(--primary-dark);
+  border-bottom-color: var(--primary-color);
+}
+.tab-content {
+  display: none;
+  padding: 15px;
+  max-width: 1050px;
+  margin: 0 auto;
+}
+.tab-content.active {
+  display: block;
+}
+.step-box {
+  background: var(--card-bg);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 15px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+}
+.step-title {
+  font-size: 1rem;
+  font-weight: bold;
+  margin-bottom: 12px;
+  text-align: center;
+  background: #eef2f5;
+  padding: 9px;
+  border-radius: 6px;
+  color: var(--secondary-color);
+}
+.grid-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.btn-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 13px 10px;
+  border: 2px solid #dce1e7;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 0.95rem;
+  font-weight: bold;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+.btn-option:hover {
+  border-color: var(--primary-color);
+}
+.btn-option.selected {
+  border-color: var(--primary-color);
+  background-color: #e6f7fd;
+  color: var(--primary-dark);
+  transform: scale(1.02);
+}
+.room-banner {
+  background: #fff8e7;
+  border: 2px solid #f39c12;
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+.room-banner .label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  color: #7f8c8d;
+  font-weight: bold;
+}
+.room-banner .value {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: var(--secondary-color);
+  margin-top: 2px;
+}
+.form-group {
+  margin-bottom: 18px;
+}
+.form-label {
+  display: block;
+  font-weight: bold;
+  font-size: 0.95rem;
+  margin-bottom: 6px;
+  color: #2c3e50;
+}
+.form-hint {
+  display: block;
+  font-size: 0.8rem;
+  color: #64748b;
+  margin-bottom: 8px;
+}
+.form-control {
+  width: 100%;
+  padding: 10px 11px;
+  border: 2px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 0.92rem;
+  background: #fff;
+  color: #1e293b;
+}
+.form-control[readonly] {
+  background-color: #f1f5f9;
+  color: #334155;
+  font-weight: bold;
+}
+.form-control:disabled {
+  background-color: #f1f5f9;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+.form-control:focus {
+  outline: none;
+  border-color: var(--primary-color);
+}
+.form-control.invalid {
+  border-color: var(--color-red);
+  background-color: #fff5f5;
+}
+.form-control.valid {
+  border-color: var(--color-green);
+}
+.respi-matrix-wrapper {
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  overflow-x: auto;
+  background: #ffffff;
+}
+.respi-col-headers {
+  display: grid;
+  grid-template-columns: minmax(230px, 1.4fr) minmax(135px, 0.9fr) minmax(120px, 0.8fr) minmax(145px, 1fr);
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--secondary-color);
+  color: #ffffff;
+  font-size: 0.8rem;
+  font-weight: 700;
+  align-items: center;
+  min-width: 660px;
+}
+.respi-col-headers span small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.7rem;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+.respi-rows-stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 660px;
+}
+.respi-row-line {
+  display: grid;
+  grid-template-columns: minmax(230px, 1.4fr) minmax(135px, 0.9fr) minmax(120px, 0.8fr) minmax(145px, 1fr);
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid #e2e8f0;
+  align-items: center;
+  background: #ffffff;
+}
+.respi-row-line:nth-child(even) {
+  background: #f8fafc;
+}
+.respi-selector-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--secondary-color);
+}
+.respi-selector-cell input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.row-yesno-group {
+  display: flex;
+  gap: 6px;
+}
+.btn-row-yesno {
+  flex: 1;
+  padding: 9px 6px;
+  border: 2px solid #cbd5e1;
+  border-radius: 7px;
+  background: #f8fafc;
+  font-weight: 700;
+  font-size: 0.85rem;
+  cursor: pointer;
+  color: #475569;
+  transition: all 0.15s ease;
+}
+.btn-row-yesno:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-row-yesno.active-oui {
+  background-color: var(--color-green);
+  border-color: #27ae60;
+  color: #ffffff;
+}
+.btn-row-yesno.active-non {
+  background-color: var(--color-red);
+  border-color: #ad271b;
+  color: #ffffff;
+}
+.role-toggle-group {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.btn-role {
+  flex: 1;
+  padding: 11px;
+  border: 2px solid #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-weight: bold;
+  font-size: 0.95rem;
+  cursor: pointer;
+  color: #475569;
+  transition: all 0.15s ease;
+}
+.btn-role.active {
+  background-color: var(--primary-color);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+}
+.btn-submit {
+  width: 100%;
+  padding: 14px;
+  background-color: var(--primary-color);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1.05rem;
+  font-weight: bold;
+  cursor: pointer;
+  margin-top: 8px;
+  box-shadow: 0 3px 8px rgba(0, 168, 232, 0.3);
+}
+.btn-submit:hover {
+  background-color: var(--primary-dark);
+}
+.btn-submit:disabled {
+  background-color: #95a5a6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.validation-msg {
+  color: var(--color-red);
+  font-size: 0.85rem;
+  font-weight: bold;
+  margin-top: 8px;
+  display: none;
+  text-align: center;
+}
+.timestamp-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: #7f8c8d;
+  margin-bottom: 12px;
+}
+.btn-refresh {
+  background: var(--primary-color);
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+.btn-refresh:hover {
+  background: var(--primary-dark);
+}
+.table-wrapper {
+  overflow-x: auto;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+}
+table.synth-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+}
+table.synth-table th,
+table.synth-table td {
+  padding: 8px 6px;
+  text-align: center;
+  border: 1px solid #eee;
+  font-size: 0.82rem;
+}
+table.synth-table th {
+  background: var(--secondary-color);
+  color: white;
+}
+.badge-ok {
+  background: #dcfce7;
+  color: #166534;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: bold;
+}
+.badge-ko {
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: bold;
+}
+.badge-warn {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: bold;
+}
+#sync-status {
+  position: fixed;
+  bottom: 15px;
+  right: 15px;
+  background: #34495e;
+  color: white;
+  padding: 8px 15px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  z-index: 1000;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+</style>
 </head>
 <body>
-
-  <!-- Modal de connexion -->
-  <div id="login-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 9999;">
-    <div style="background: white; padding: 30px; border-radius: 12px; max-width: 350px; width: 90%; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
-      <img src="./logo-sspi.png" alt="Logo Traça respi SSPI" style="width: 76px; height: 76px; border-radius: 10px; object-fit: cover; margin: 0 auto 12px auto; display: block;">
-      <h2 style="margin-top: 0; color: #1e293b;">Connexion Traça respi SSPI</h2>
-      <p style="color: #64748b; font-size: 0.9rem; margin-top: 6px; margin-bottom: 18px;">Veuillez saisir vos identifiants pour accéder à l'application.</p>
-      <form id="login-form" onsubmit="handleLogin(event)">
-        <div style="margin-bottom: 15px; text-align: left;">
-          <label style="font-size: 0.85rem; font-weight: bold; color: #334155;">Identifiant</label>
-          <input type="text" id="auth-id" required style="width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #cbd5e1; border-radius: 6px;">
-        </div>
-        <div style="margin-bottom: 15px; text-align: left;">
-          <label style="font-size: 0.85rem; font-weight: bold; color: #334155;">Mot de passe</label>
-          <input type="password" id="auth-pass" required style="width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #cbd5e1; border-radius: 6px;">
-        </div>
-        <div style="margin-bottom: 20px; text-align: left; display: flex; align-items: center; gap: 8px;">
-          <input type="checkbox" id="remember-me" style="width: 16px; height: 16px;">
-          <label for="remember-me" style="font-size: 0.85rem; color: #475569; cursor: pointer;">Se souvenir de moi</label>
-        </div>
-        <p id="login-error" style="color: #dc2626; font-size: 0.85rem; display: none; margin-bottom: 15px;">Identifiant ou mot de passe incorrect.</p>
-        <button type="submit" style="width: 100%; background: var(--primary-color); color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer;">Se connecter</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- En-tête -->
-  <header>
-    <img src="./logo-sspi.png" alt="Logo Traça respi SSPI" class="app-logo">
-    <div>
-      <h1>Traça respi SSPI</h1>
-      <p>Traçabilité du changement des consommables des respirateurs en SSPI.</p>
-    </div>
-  </header>
-
-  <!-- Navigation par onglets -->
-  <nav class="tabs">
-    <button class="tab-btn active" id="btn-tab1" onclick="switchTab('tab1')">Saisie Traçabilité</button>
-    <button class="tab-btn" id="btn-tab2" onclick="switchTab('tab2')">État par Salle</button>
-  </nav>
-
-  <!-- ONGLET 1 : SAISIE GUIDÉE -->
-  <div id="tab1" class="tab-content active">
-    <div class="step-box">
-      <div class="step-title">1. Sélectionnez votre salle de réveil</div>
-      <div class="grid-buttons" id="rooms-grid"></div>
-    </div>
-
-    <div class="step-box" id="form-box" style="display: none;">
-      <div class="step-title">2. Renseigner les consommables</div>
-
-      <div class="room-banner">
-        <div class="label">Vous enregistrez pour :</div>
-        <div class="value" id="confirm-room-label">-</div>
+<!-- Modal de connexion -->
+<div id="login-overlay" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: flex; justify-content: center; align-items: center; z-index: 9999;">
+  <div style="background: white; padding: 30px; border-radius: 12px; max-width: 350px; width: 90%; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.2);">
+    <img src="./logo-sspi.png" alt="Logo Traça respi SSPI" style="width: 76px; height: 76px; border-radius: 10px; object-fit: cover; margin: 0 auto 12px auto; display: block;">
+    <h2 style="margin-top: 0; color: #1e293b;">Connexion Traça respi SSPI</h2>
+    <p style="color: #64748b; font-size: 0.9rem; margin-top: 6px; margin-bottom: 18px;">Veuillez saisir vos identifiants pour accéder à l'application.</p>
+    <form id="login-form" onsubmit="handleLogin(event)">
+      <div style="margin-bottom: 15px; text-align: left;">
+        <label style="font-size: 0.85rem; font-weight: bold; color: #334155;">Identifiant</label>
+        <input type="text" id="auth-id" required style="width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #cbd5e1; border-radius: 6px;">
       </div>
-
-      <form id="traca-form" onsubmit="submitTracaForm(event)">
-        <div class="form-group">
-          <label class="form-label" for="input-date">Date du changement</label>
-          <input type="date" id="input-date" class="form-control" required>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label" for="input-ref-tuyaux">Référence Tuyaux (fixe)</label>
-          <input type="text" id="input-ref-tuyaux" class="form-control" value="MP00349 (Dräger)" readonly required>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Numéro d'inventaire Biomed du respi</label>
-          <span class="form-hint" id="respi-hint"></span>
-
-          <div class="respi-matrix-wrapper">
-            <div class="respi-col-headers">
-              <span>Respirateur</span>
-              <span>Numéro de lot<small>4,4,2 (ex : 1111,2222,33)</small></span>
-              <span>Péremption tuyaux<small>MM-AAAA (ex : 03-2028)</small></span>
-              <span>Tuyaux / Filtre Machine / Capnomètre / Mapelson</span>
-            </div>
-
-            <!-- SSPI Nord-NORD : liste fixe des 3 respirateurs en colonnes -->
-            <div id="fixed-respi-container" class="respi-rows-stack" style="display: none;"></div>
-
-            <!-- SSPI Nord et SSPI Sud : jusqu'à 5 respirateurs mobiles en colonnes -->
-            <div id="mobile-respi-container" class="respi-rows-stack" style="display: none;"></div>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Signature (IDE ou IADE)</label>
-          <span class="form-hint">Choisissez le profil pour renseigner la colonne IDE (G) ou IADE (H).</span>
-          <div class="role-toggle-group">
-            <button type="button" class="btn-role active" id="btn-role-IDE" onclick="selectSignerRole('IDE')">IDE</button>
-            <button type="button" class="btn-role" id="btn-role-IADE" onclick="selectSignerRole('IADE')">IADE</button>
-          </div>
-          <select id="select-signature" class="form-control" required>
-            <option value="">Chargement de la liste...</option>
-          </select>
-        </div>
-
-        <p class="validation-msg" id="form-error-msg"></p>
-        <button type="submit" class="btn-submit" id="btn-submit">Enregistrer la traçabilité</button>
-      </form>
-    </div>
+      <div style="margin-bottom: 15px; text-align: left;">
+        <label style="font-size: 0.85rem; font-weight: bold; color: #334155;">Mot de passe</label>
+        <input type="password" id="auth-pass" required style="width: 100%; padding: 10px; margin-top: 5px; border: 1px solid #cbd5e1; border-radius: 6px;">
+      </div>
+      <div style="margin-bottom: 20px; text-align: left; display: flex; align-items: center; gap: 8px;">
+        <input type="checkbox" id="remember-me" style="width: 16px; height: 16px;">
+        <label for="remember-me" style="font-size: 0.85rem; color: #475569; cursor: pointer;">Se souvenir de moi</label>
+      </div>
+      <p id="login-error" style="color: #dc2626; font-size: 0.85rem; display: none; margin-bottom: 15px;">Identifiant ou mot de passe incorrect.</p>
+      <button type="submit" style="width: 100%; background: var(--primary-color); color: white; border: none; padding: 12px; border-radius: 6px; font-weight: bold; cursor: pointer;">Se connecter</button>
+    </form>
   </div>
+</div>
 
-  <!-- ONGLET 2 : ÉTAT PAR SALLE -->
-  <div id="tab2" class="tab-content">
-    <div class="timestamp-box">
-      <span id="timestamp-display"></span>
-      <button type="button" class="btn-refresh" onclick="fetchSheetData()">Actualiser</button>
-    </div>
-
-    <div class="table-wrapper">
-      <table class="synth-table">
-        <thead>
-          <tr>
-            <th>Salle SSPI</th>
-            <th>Dernière Date</th>
-            <th>Respirateur</th>
-            <th>Réf. Tuyaux</th>
-            <th>N° Lot</th>
-            <th>Péremption</th>
-            <th>Circuit / Piège</th>
-            <th>Signature</th>
-          </tr>
-        </thead>
-        <tbody id="synth-tbody"></tbody>
-      </table>
-    </div>
+<!-- En-tête -->
+<header>
+  <img src="./logo-sspi.png" alt="Logo Traça respi SSPI" class="app-logo">
+  <div>
+    <h1>Traça respi SSPI</h1>
+    <p>Traçabilité du changement des consommables des respirateurs en SSPI.</p>
   </div>
-
-  <div id="sync-status">Prêt</div>
-
-  <script>
-    const VALID_ID = "CHUnice";
-    const VALID_PASS = "2974";
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwQo6rW3H6TTnPaFWLdpwnypXWQcXApxDwMZoLJtAmhkUpX3MBlYVUwBjlsQ5NwGDQy/exec";
-
-    const SSPI_ROOMS = [
-      { sheetName: "SSPI Nord-NORD", buttonLabel: "SSPI Nord-NORD 🥶" },
-      { sheetName: "SSPI Nord", buttonLabel: "SSPI Nord 🗻" },
-      { sheetName: "SSPI Sud", buttonLabel: "SSPI Sud 🌞" }
-    ];
-    const DEFAULT_FIXED_NORD_NORD = [
-      "201050644 (Servo)",
-      "201050643 (Servo)",
-      "0305041 (Transport)"
-    ];
-    const DEFAULT_REF_TUYAUX = "MP00349 (Dräger)";
-
-    let selectedRoom = null;
-    let selectedRole = "IDE";
-    let fixedNordNordList = [...DEFAULT_FIXED_NORD_NORD];
-    let mobileRespiList = [];
-    let ideList = [];
-    let iadeList = [];
-    let sessionEntriesByRoom = {};
-
-    function checkAuthOnLoad() {
-      const savedAuth = localStorage.getItem("traca_respi_sspi_auth");
-      if (savedAuth === "true") {
-        document.getElementById("login-overlay").style.display = "none";
-      }
-    }
-
-    function handleLogin(event) {
-      event.preventDefault();
-      const inputId = document.getElementById("auth-id").value.trim();
-      const inputPass = document.getElementById("auth-pass").value.trim();
-      const remember = document.getElementById("remember-me").checked;
-      const errorMsg = document.getElementById("login-error");
-
-      if (inputId === VALID_ID && inputPass === VALID_PASS) {
-        if (remember) {
-          localStorage.setItem("traca_respi_sspi_auth", "true");
-        }
-        errorMsg.style.display = "none";
-        document.getElementById("login-overlay").style.display = "none";
-      } else {
-        errorMsg.style.display = "block";
-      }
-    }
-
-    function switchTab(tabId) {
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-      document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-
-      if (tabId === 'tab1') {
-        document.getElementById('btn-tab1').classList.add('active');
-      } else if (tabId === 'tab2') {
-        document.getElementById('btn-tab2').classList.add('active');
-        fetchSheetData();
-      }
-      document.getElementById(tabId).classList.add('active');
-    }
-
-    function renderSspiRooms() {
-      const grid = document.getElementById('rooms-grid');
-      grid.innerHTML = "";
-      SSPI_ROOMS.forEach(roomObj => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn-option';
-        btn.innerText = roomObj.buttonLabel;
-        btn.onclick = function() { selectRoom(roomObj.sheetName, btn); };
-        grid.appendChild(btn);
-      });
-    }
-
-    function selectRoom(room, btn) {
-      document.querySelectorAll('#rooms-grid .btn-option').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      selectedRoom = room;
-
-      const roomObj = SSPI_ROOMS.find(r => r.sheetName === room);
-      document.getElementById('confirm-room-label').innerText = roomObj ? roomObj.buttonLabel : room;
-      document.getElementById('form-box').style.display = 'block';
-      document.getElementById('form-error-msg').style.display = 'none';
-
-      const dateInput = document.getElementById('input-date');
-      if (!dateInput.value) {
-        dateInput.value = new Date().toISOString().slice(0, 10);
-      }
-
-      renderRespiInputsForRoom(room);
-    }
-
-    function createRowCells(prefix, idx) {
-      const lotId = `${prefix}-lot-${idx}`;
-      const perempId = `${prefix}-peremp-${idx}`;
-      const valId = `${prefix}-check-${idx}`;
-
-      const lotInput = document.createElement('input');
-      lotInput.type = 'text';
-      lotInput.id = lotId;
-      lotInput.className = 'form-control';
-      lotInput.placeholder = '1111,2222,33';
-      lotInput.maxLength = 12;
-      lotInput.inputMode = 'numeric';
-      lotInput.oninput = function() { formatLotInput(this); };
-
-      const perempInput = document.createElement('input');
-      perempInput.type = 'text';
-      perempInput.id = perempId;
-      perempInput.className = 'form-control';
-      perempInput.placeholder = 'MM-AAAA';
-      perempInput.maxLength = 7;
-      perempInput.inputMode = 'numeric';
-      perempInput.oninput = function() { formatPeremptionInput(this); };
-
-      const yesNoWrap = document.createElement('div');
-      yesNoWrap.className = 'row-yesno-group';
-
-      const hiddenVal = document.createElement('input');
-      hiddenVal.type = 'hidden';
-      hiddenVal.id = valId;
-      hiddenVal.value = '';
-
-      const btnOui = document.createElement('button');
-      btnOui.type = 'button';
-      btnOui.className = 'btn-row-yesno';
-      btnOui.innerText = 'Oui';
-
-      const btnNon = document.createElement('button');
-      btnNon.type = 'button';
-      btnNon.className = 'btn-row-yesno';
-      btnNon.innerText = 'Non';
-
-      btnOui.onclick = function() {
-        hiddenVal.value = 'Oui';
-        btnOui.classList.add('active-oui');
-        btnNon.classList.remove('active-non');
-      };
-
-      btnNon.onclick = function() {
-        hiddenVal.value = 'Non';
-        btnNon.classList.add('active-non');
-        btnOui.classList.remove('active-oui');
-      };
-
-      yesNoWrap.appendChild(btnOui);
-      yesNoWrap.appendChild(btnNon);
-      yesNoWrap.appendChild(hiddenVal);
-
-      return {
-        lotInput,
-        perempInput,
-        yesNoWrap,
-        hiddenVal,
-        setDisabled: function(disabled) {
-          lotInput.disabled = disabled;
-          perempInput.disabled = disabled;
-          btnOui.disabled = disabled;
-          btnNon.disabled = disabled;
-        }
-      };
-    }
-
-    function findDefaultRespiForSlot(room, slotIndex) {
-      if (!Array.isArray(mobileRespiList) || mobileRespiList.length === 0) {
-        return "";
-      }
-
-      const targetNumber = room === "SSPI Sud" ? slotIndex + 6 : slotIndex + 1;
-      const numStr = String(targetNumber);
-
-      const explicitMatch = mobileRespiList.find(item => {
-        const text = String(item || "").trim();
-        const bracketMatch = text.match(/\[(\d+)\]/);
-        if (bracketMatch && bracketMatch[1] === numStr) return true;
-
-        const prefixMatch = text.match(/^(?:respi(?:rateur)?\s*)?0?(\d+)(?:\s*[\-\)\:\.]|\s|$)/i);
-        return prefixMatch && prefixMatch[1] === numStr;
-      });
-
-      if (explicitMatch) {
-        return explicitMatch;
-      }
-
-      const fallbackIndex = room === "SSPI Sud" ? slotIndex + 5 : slotIndex;
-      return mobileRespiList[fallbackIndex] || "";
-    }
-
-    function renderRespiInputsForRoom(room) {
-      const fixedContainer = document.getElementById('fixed-respi-container');
-      const mobileContainer = document.getElementById('mobile-respi-container');
-      const hintEl = document.getElementById('respi-hint');
-
-      if (room === "SSPI Nord-NORD") {
-        hintEl.innerText = "Liste fixe des 3 respirateurs de SSPI Nord-NORD : cochez les respirateurs présents et renseignez lot, péremption et Oui/Non par ligne.";
-        fixedContainer.style.display = 'flex';
-        mobileContainer.style.display = 'none';
-        fixedContainer.innerHTML = "";
-
-        fixedNordNordList.forEach((respi, idx) => {
-          const cbId = `fixed-respi-cb-${idx}`;
-          const row = document.createElement('div');
-          row.className = 'respi-row-line';
-
-          const respiCell = document.createElement('div');
-          respiCell.className = 'respi-selector-cell';
-
-          const cb = document.createElement('input');
-          cb.type = 'checkbox';
-          cb.id = cbId;
-          cb.value = respi;
-          cb.checked = true;
-
-          const label = document.createElement('label');
-          label.htmlFor = cbId;
-          label.innerText = respi;
-
-          respiCell.appendChild(cb);
-          respiCell.appendChild(label);
-
-          const cells = createRowCells('fixed-respi', idx);
-
-          cb.onchange = function() {
-            cells.setDisabled(!cb.checked);
-          };
-
-          row.appendChild(respiCell);
-          row.appendChild(cells.lotInput);
-          row.appendChild(cells.perempInput);
-          row.appendChild(cells.yesNoWrap);
-          fixedContainer.appendChild(row);
-        });
-      } else {
-        const rangeLabel = room === "SSPI Sud" ? "[6] à [10]" : "[1] à [5]";
-        hintEl.innerText = `Jusqu'à 5 respirateurs mobiles pour ${room} (pré-sélection ${rangeLabel}, cochez ceux présents) avec lot, péremption et Oui/Non par ligne.`;
-        fixedContainer.style.display = 'none';
-        mobileContainer.style.display = 'flex';
-        mobileContainer.innerHTML = "";
-
-        for (let i = 0; i < 5; i++) {
-          const cbId = `mobile-respi-cb-${i}`;
-          const selId = `mobile-respi-sel-${i}`;
-          const row = document.createElement('div');
-          row.className = 'respi-row-line';
-
-          const respiCell = document.createElement('div');
-          respiCell.className = 'respi-selector-cell';
-
-          const preselectedValue = findDefaultRespiForSlot(room, i);
-
-          const cb = document.createElement('input');
-          cb.type = 'checkbox';
-          cb.id = cbId;
-          cb.checked = i === 0 || Boolean(preselectedValue);
-          cb.title = `Inclure le respirateur ${i + 1}`;
-
-          const sel = document.createElement('select');
-          sel.className = 'form-control';
-          sel.id = selId;
-
-          const defaultOpt = document.createElement('option');
-          defaultOpt.value = "";
-          defaultOpt.innerText = i === 0
-            ? "-- Respirateur 1 (obligatoire) --"
-            : `-- Respirateur ${i + 1} (optionnel) --`;
-          sel.appendChild(defaultOpt);
-
-          mobileRespiList.forEach(item => {
-            const opt = document.createElement('option');
-            opt.value = item;
-            opt.innerText = item;
-            sel.appendChild(opt);
-          });
-
-          if (preselectedValue) {
-            sel.value = preselectedValue;
-          }
-
-          respiCell.appendChild(cb);
-          respiCell.appendChild(sel);
-
-          const cells = createRowCells('mobile-respi', i);
-
-          function syncRowState() {
-            const enabled = cb.checked;
-            sel.disabled = !enabled;
-            cells.setDisabled(!enabled);
-          }
-
-          cb.onchange = syncRowState;
-          syncRowState();
-
-          row.appendChild(respiCell);
-          row.appendChild(cells.lotInput);
-          row.appendChild(cells.perempInput);
-          row.appendChild(cells.yesNoWrap);
-          mobileContainer.appendChild(row);
-        }
-      }
-    }
-
-    function selectSignerRole(role) {
-      selectedRole = role;
-      document.getElementById('btn-role-IDE').classList.toggle('active', role === 'IDE');
-      document.getElementById('btn-role-IADE').classList.toggle('active', role === 'IADE');
-      refreshSignerDropdown();
-    }
-
-    function refreshSignerDropdown() {
-      const list = selectedRole === 'IDE' ? ideList : iadeList;
-      const placeholder = selectedRole === 'IDE'
-        ? "-- Sélectionner l'IDE --"
-        : "-- Sélectionner l'IADE --";
-      populateDropdown('select-signature', list, placeholder);
-    }
-
-    function formatLotInput(input) {
-      const digits = input.value.replace(/\D/g, '').slice(0, 10);
-      let formatted = digits;
-      if (digits.length > 4 && digits.length <= 8) {
-        formatted = digits.slice(0, 4) + ',' + digits.slice(4);
-      } else if (digits.length > 8) {
-        formatted = digits.slice(0, 4) + ',' + digits.slice(4, 8) + ',' + digits.slice(8, 10);
-      }
-      input.value = formatted;
-
-      const isValid = /^\d{4},\d{4},\d{2}$/.test(formatted);
-      input.classList.toggle('valid', isValid);
-      input.classList.toggle('invalid', formatted.length > 0 && !isValid);
-    }
-
-    function isPeremptionExpired(peremptionStr) {
-      const match = peremptionStr.match(/^(0[1-9]|1[0-2])-(20\d{2})$/);
-      if (!match) return false;
-
-      const month = parseInt(match[1], 10);
-      const year = parseInt(match[2], 10);
-
-      const now = new Date();
-      const currentYear = now.getFullYear();
-      const currentMonth = now.getMonth() + 1;
-
-      return year < currentYear || (year === currentYear && month < currentMonth);
-    }
-
-    function formatPeremptionInput(input) {
-      const digits = input.value.replace(/\D/g, '').slice(0, 6);
-      let formatted = digits;
-      if (digits.length > 2) {
-        formatted = digits.slice(0, 2) + '-' + digits.slice(2, 6);
-      }
-      input.value = formatted;
-
-      const validFormat = /^(0[1-9]|1[0-2])-20\d{2}$/.test(formatted);
-      const expired = validFormat && isPeremptionExpired(formatted);
-      const isValid = validFormat && !expired;
-
-      input.classList.toggle('valid', isValid);
-      input.classList.toggle('invalid', formatted.length > 0 && !isValid);
-    }
-
-    function formatFrenchDate(isoDateStr) {
-      if (!isoDateStr) return "";
-      const [y, m, d] = isoDateStr.split('-').map(Number);
-      const dateObj = new Date(y, m - 1, d);
-      return dateObj.toLocaleDateString('fr-FR', {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      });
-    }
-
-    function collectRespiratorEntries(room) {
-      const entries = [];
-      const seenRespi = new Set();
-
-      if (room === "SSPI Nord-NORD") {
-        for (let idx = 0; idx < fixedNordNordList.length; idx++) {
-          const cb = document.getElementById(`fixed-respi-cb-${idx}`);
-          const lotInp = document.getElementById(`fixed-respi-lot-${idx}`);
-          const perempInp = document.getElementById(`fixed-respi-peremp-${idx}`);
-          const checkInp = document.getElementById(`fixed-respi-check-${idx}`);
-          if (!cb || !cb.checked) continue;
-
-          const respi = cb.value;
-          const lot = (lotInp ? lotInp.value : "").trim();
-          const peremption = (perempInp ? perempInp.value : "").trim();
-          const tuyauxFiltre = checkInp ? checkInp.value : "";
-
-          if (!/^\d{4},\d{4},\d{2}$/.test(lot)) {
-            return { error: `N° de lot invalide pour ${respi} (attendu : 4,4,2 chiffres).`, focusEl: lotInp };
-          }
-          if (!/^(0[1-9]|1[0-2])-20\d{2}$/.test(peremption)) {
-            return { error: `Péremption invalide pour ${respi} (attendu : MM-AAAA).`, focusEl: perempInp };
-          }
-          if (isPeremptionExpired(peremption)) {
-            return { error: `La péremption (${peremption}) est dépassée pour ${respi}.`, focusEl: perempInp };
-          }
-          if (!tuyauxFiltre) {
-            return { error: `Veuillez sélectionner Oui ou Non pour ${respi}.` };
-          }
-
-          entries.push({ respi, lot, peremption, tuyauxFiltre });
-        }
-
-        if (entries.length === 0) {
-          return { error: "Veuillez cocher au moins un respirateur pour SSPI Nord-NORD." };
-        }
-        return { entries };
-      }
-
-      for (let i = 0; i < 5; i++) {
-        const cb = document.getElementById(`mobile-respi-cb-${i}`);
-        const sel = document.getElementById(`mobile-respi-sel-${i}`);
-        const lotInp = document.getElementById(`mobile-respi-lot-${i}`);
-        const perempInp = document.getElementById(`mobile-respi-peremp-${i}`);
-        const checkInp = document.getElementById(`mobile-respi-check-${i}`);
-
-        if (cb && !cb.checked) {
-          if (i === 0) {
-            return { error: "Veuillez cocher et sélectionner le 1er respirateur.", focusEl: cb };
-          }
-          continue;
-        }
-
-        const respi = sel ? sel.value : "";
-        if (!respi) {
-          if (i === 0) {
-            return { error: "Veuillez sélectionner le 1er respirateur.", focusEl: sel };
-          }
-          return { error: `Veuillez sélectionner un respirateur ou décocher l'emplacement ${i + 1}.`, focusEl: sel };
-        }
-
-        if (seenRespi.has(respi)) {
-          return { error: `Le respirateur "${respi}" est sélectionné plusieurs fois.`, focusEl: sel };
-        }
-        seenRespi.add(respi);
-
-        const lot = (lotInp ? lotInp.value : "").trim();
-        const peremption = (perempInp ? perempInp.value : "").trim();
-        const tuyauxFiltre = checkInp ? checkInp.value : "";
-
-        if (!/^\d{4},\d{4},\d{2}$/.test(lot)) {
-          return { error: `N° de lot invalide pour ${respi} (attendu : 4,4,2 chiffres).`, focusEl: lotInp };
-        }
-        if (!/^(0[1-9]|1[0-2])-20\d{2}$/.test(peremption)) {
-          return { error: `Péremption invalide pour ${respi} (attendu : MM-AAAA).`, focusEl: perempInp };
-        }
-        if (isPeremptionExpired(peremption)) {
-          return { error: `La péremption (${peremption}) est dépassée pour ${respi}.`, focusEl: perempInp };
-        }
-        if (!tuyauxFiltre) {
-          return { error: `Veuillez sélectionner Oui ou Non pour ${respi}.`, focusEl: sel };
-        }
-
-        entries.push({ respi, lot, peremption, tuyauxFiltre });
-      }
-
-      if (entries.length === 0) {
-        return { error: "Veuillez cocher et renseigner au moins un respirateur." };
-      }
-
-      return { entries };
-    }
-
-    function recordSessionRoomEntries(room, rows) {
-      if (!room || !Array.isArray(rows) || rows.length === 0) return;
-
-      const latestDateStr = rows[0].date || "";
-      const parsedLatest = parseEntryDate(latestDateStr);
-
-      if (!Array.isArray(sessionEntriesByRoom[room])) {
-        sessionEntriesByRoom[room] = [];
-      }
-
-      const existingParsed = sessionEntriesByRoom[room].length > 0
-        ? parseEntryDate(sessionEntriesByRoom[room][0].date)
-        : null;
-
-      if (existingParsed && parsedLatest) {
-        if (parsedLatest.getTime() > existingParsed.getTime()) {
-          sessionEntriesByRoom[room] = [];
-        } else if (parsedLatest.getTime() < existingParsed.getTime()) {
-          return;
-        }
-      } else if (latestDateStr && sessionEntriesByRoom[room].length > 0 && sessionEntriesByRoom[room][0].date !== latestDateStr) {
-        sessionEntriesByRoom[room] = [];
-      }
-
-      rows.forEach(r => {
-        const sig = r.signature || [r.sigIde, r.sigIade].filter(Boolean).join(" / ");
-        sessionEntriesByRoom[room].push({
-          date: r.date || "",
-          respi: r.respi || "",
-          refTuyaux: r.refTuyaux || DEFAULT_REF_TUYAUX,
-          lot: r.lot || "",
-          peremption: r.peremption || "",
-          tuyauxFiltre: r.tuyauxFiltre || "",
-          signature: sig
-        });
-      });
-    }
-
-    function submitTracaForm(event) {
-      event.preventDefault();
-      const errorMsg = document.getElementById('form-error-msg');
-      errorMsg.style.display = 'none';
-
-      if (!selectedRoom) {
-        showFormError("Veuillez sélectionner une salle SSPI.");
-        return;
-      }
-
-      const collected = collectRespiratorEntries(selectedRoom);
-      if (collected.error) {
-        showFormError(collected.error);
-        if (collected.focusEl) collected.focusEl.focus();
-        return;
-      }
-
-      const isoDate = document.getElementById('input-date').value;
-      const refTuyaux = document.getElementById('input-ref-tuyaux').value.trim() || DEFAULT_REF_TUYAUX;
-      const signerName = document.getElementById('select-signature').value;
-
-      if (!signerName) {
-        showFormError("Veuillez sélectionner un nom pour " + selectedRole + ".");
-        return;
-      }
-
-      const formattedDate = formatFrenchDate(isoDate);
-      const rows = collected.entries.map(item => ({
-        date: formattedDate,
-        respi: item.respi,
-        refTuyaux: refTuyaux,
-        lot: item.lot,
-        peremption: item.peremption,
-        tuyauxFiltre: item.tuyauxFiltre,
-        sigIde: selectedRole === 'IDE' ? signerName : "",
-        sigIade: selectedRole === 'IADE' ? signerName : ""
-      }));
-
-      recordSessionRoomEntries(selectedRoom, rows);
-
-      const submitBtn = document.getElementById('btn-submit');
-      submitBtn.disabled = true;
-      document.getElementById('sync-status').innerText = "Enregistrement...";
-
-      const formData = new URLSearchParams();
-      formData.append('room', selectedRoom);
-      formData.append('rowsJson', JSON.stringify(rows));
-
-      fetch(SCRIPT_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: formData.toString()
-      })
-      .then(() => {
-        document.getElementById('sync-status').innerText = "Enregistré (" + selectedRoom + ") !";
-        alert("Traçabilité enregistrée (" + rows.length + " ligne(s)) pour " + selectedRoom + " !");
-        resetFormAfterSubmit();
-        setTimeout(fetchSheetData, 1500);
-      })
-      .catch(err => {
-        console.error("Erreur d'envoi :", err);
-        document.getElementById('sync-status').innerText = "Erreur de synchronisation";
-        showFormError("Erreur réseau lors de l'enregistrement. Vérifiez votre connexion.");
-      })
-      .finally(() => {
-        submitBtn.disabled = false;
-      });
-    }
-
-    function showFormError(msg) {
-      const errorMsg = document.getElementById('form-error-msg');
-      errorMsg.innerText = msg;
-      errorMsg.style.display = 'block';
-    }
-
-    function resetFormAfterSubmit() {
-      document.getElementById('select-signature').value = "";
-
-      if (selectedRoom) {
-        renderRespiInputsForRoom(selectedRoom);
-      }
-    }
-
-    function fetchSheetData() {
-      if (!SCRIPT_URL || SCRIPT_URL === "VOTRE_URL_APPS_SCRIPT_SSPI_ICI") {
-        document.getElementById('sync-status').innerText = "URL Script SSPI à configurer";
-        return;
-      }
-
-      document.getElementById('sync-status').innerText = "Synchronisation...";
-      fetch(SCRIPT_URL)
-        .then(response => response.json())
-        .then(data => {
-          if (Array.isArray(data.fixedNordNordRespi) && data.fixedNordNordRespi.length > 0) {
-            fixedNordNordList = data.fixedNordNordRespi;
-          }
-          if (Array.isArray(data.respiSspiList)) {
-            mobileRespiList = data.respiSspiList;
-          }
-          if (Array.isArray(data.ideList)) {
-            ideList = data.ideList;
-          }
-          if (Array.isArray(data.iadeList)) {
-            iadeList = data.iadeList;
-          }
-          if (data.fixedRefTuyaux) {
-            document.getElementById('input-ref-tuyaux').value = data.fixedRefTuyaux;
-          }
-
-          if (selectedRoom) {
-            renderRespiInputsForRoom(selectedRoom);
-          }
-          refreshSignerDropdown();
-
-          if (data.latestByRoom || data.entriesByRoom || data.rowsByRoom) {
-            updateSynthTable(data.latestByRoom, data.entriesByRoom || data.rowsByRoom);
-          }
-          document.getElementById('sync-status').innerText = "À jour";
-        })
-        .catch(err => {
-          console.error("Erreur de récupération :", err);
-          document.getElementById('sync-status').innerText = "Hors ligne";
-        });
-    }
-
-    function populateDropdown(selectId, items, placeholder) {
-      const select = document.getElementById(selectId);
-      const currentVal = select.value;
-      select.innerHTML = `<option value="">${placeholder}</option>`;
-      items.forEach(item => {
-        const opt = document.createElement('option');
-        opt.value = item;
-        opt.innerText = item;
-        select.appendChild(opt);
-      });
-      if (currentVal && items.includes(currentVal)) {
-        select.value = currentVal;
-      }
-    }
-
-    function renderSynthTableSkeleton() {
-      const tbody = document.getElementById('synth-tbody');
-      tbody.innerHTML = "";
-      SSPI_ROOMS.forEach(roomObj => {
-        const tr = document.createElement('tr');
-        tr.id = `row-empty-${roomObj.sheetName}`;
-
-        const tdRoom = document.createElement('td');
-        tdRoom.style.fontWeight = 'bold';
-        tdRoom.innerText = roomObj.buttonLabel;
-        tr.appendChild(tdRoom);
-
-        for (let i = 0; i < 7; i++) {
-          const td = document.createElement('td');
-          td.innerText = '-';
-          tr.appendChild(td);
-        }
-
-        tbody.appendChild(tr);
-      });
-    }
-
-    function parseEntryDate(dateStr) {
-      if (!dateStr) return null;
-
-      const isoMatch = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-      if (isoMatch) {
-        return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
-      }
-
-      const slashMatch = String(dateStr).trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
-      if (slashMatch) {
-        return new Date(Number(slashMatch[3]), Number(slashMatch[2]) - 1, Number(slashMatch[1]));
-      }
-
-      const monthsFr = {
-        janvier: 0, février: 1, fevrier: 1, mars: 2, avril: 3, mai: 4, juin: 5,
-        juillet: 6, août: 7, aout: 7, septembre: 8, octobre: 9, novembre: 10, décembre: 11, decembre: 11
-      };
-      const frMatch = String(dateStr).trim().toLowerCase().match(/^(\d{1,2})\s+([a-zéûôà]+)\s+(\d{4})$/);
-      if (frMatch && monthsFr[frMatch[2]] !== undefined) {
-        return new Date(Number(frMatch[3]), monthsFr[frMatch[2]], Number(frMatch[1]));
-      }
-
-      const fallback = new Date(dateStr);
-      return isNaN(fallback.getTime()) ? null : fallback;
-    }
-
-    function getDaysElapsed(dateStr) {
-      const parsed = parseEntryDate(dateStr);
-      if (!parsed) return null;
-
-      const now = new Date();
-      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const entryMidnight = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
-      const diffMs = todayMidnight - entryMidnight;
-
-      return Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    }
-
-    function buildSingleRoomRow(roomLabel, info) {
-      const tr = document.createElement('tr');
-
-      const tdRoom = document.createElement('td');
-      tdRoom.style.fontWeight = 'bold';
-      tdRoom.innerText = roomLabel;
-      tr.appendChild(tdRoom);
-
-      const tdDate = document.createElement('td');
-      const daysElapsed = getDaysElapsed(info.date);
-      const isCircuitOverdue = daysElapsed !== null && daysElapsed >= 8;
-      if (!info.date) {
-        tdDate.innerText = '-';
-      } else if (isCircuitOverdue) {
-        tdDate.innerHTML = `${info.date} <span class="badge-warn">${daysElapsed} j</span>`;
-      } else {
-        tdDate.innerText = info.date;
-      }
-      tr.appendChild(tdDate);
-
-      const tdRespi = document.createElement('td');
-      tdRespi.innerText = info.respi || '-';
-      tr.appendChild(tdRespi);
-
-      const tdRef = document.createElement('td');
-      tdRef.innerText = info.refTuyaux || DEFAULT_REF_TUYAUX;
-      tr.appendChild(tdRef);
-
-      const tdLot = document.createElement('td');
-      tdLot.innerText = info.lot || '-';
-      tr.appendChild(tdLot);
-
-      const tdPeremp = document.createElement('td');
-      tdPeremp.innerText = info.peremption || '-';
-      tr.appendChild(tdPeremp);
-
-      const tdCheck = document.createElement('td');
-      if (!info.tuyauxFiltre) {
-        tdCheck.innerText = '-';
-      } else if (info.tuyauxFiltre === 'Oui') {
-        tdCheck.innerHTML = '<span class="badge-ok">Oui</span>';
-      } else {
-        tdCheck.innerHTML = `<span class="badge-ko">${info.tuyauxFiltre}</span>`;
-      }
-      tr.appendChild(tdCheck);
-
-      const tdSig = document.createElement('td');
-      tdSig.innerText = info.signature || '-';
-      tr.appendChild(tdSig);
-
-      return tr;
-    }
-
-    function updateSynthTable(latestByRoom, entriesByRoom) {
-      const tbody = document.getElementById('synth-tbody');
-      tbody.innerHTML = "";
-
-      SSPI_ROOMS.forEach(roomObj => {
-        const room = roomObj.sheetName;
-        let list = [];
-
-        if (entriesByRoom && Array.isArray(entriesByRoom[room]) && entriesByRoom[room].length > 0) {
-          list = entriesByRoom[room];
-        } else if (Array.isArray(sessionEntriesByRoom[room]) && sessionEntriesByRoom[room].length > 0) {
-          list = sessionEntriesByRoom[room];
-        } else if (latestByRoom && latestByRoom[room]) {
-          list = [latestByRoom[room]];
-        }
-
-        if (list.length === 0) {
-          tbody.appendChild(buildSingleRoomRow(roomObj.buttonLabel, {}));
-        } else {
-          list.forEach(info => {
-            tbody.appendChild(buildSingleRoomRow(roomObj.buttonLabel, info || {}));
-          });
-        }
-      });
-    }
-
-    document.addEventListener("DOMContentLoaded", function() {
-      checkAuthOnLoad();
-      renderSspiRooms();
-      renderSynthTableSkeleton();
-
-      const today = new Date().toLocaleDateString('fr-FR', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
-      });
-      document.getElementById('timestamp-display').innerText = 'Date du jour : ' + today;
-      document.getElementById('input-date').value = new Date().toISOString().slice(0, 10);
-
-      fetchSheetData();
-    });
-
-    function applyPortalAuth(authStorageKey, validId, validPass, overlayId = "login-overlay") {
+</header>
+
+<!-- Navigation par onglets -->
+<nav class="tabs">
+  <button type="button" class="tab-btn active" id="btn-tab1" onclick="switchTab('tab1')">Saisie Traçabilité</button>
+  <button type="button" class="tab-btn" id="btn-tab2" onclick="switchTab('tab2')">État par Salle</button>
+</nav>
+
+<!-- ONGLET 1: SAISIE GUIDÉE -->
+<div id="tab1" class="tab-content active">
+  <div class="step-box">
+    <div class="step-title">1. Sélectionnez votre salle de réveil</div>
+    <div class="grid-buttons" id="rooms-grid"></div>
+  </div>
+  <div class="step-box" id="form-box" style="display: none;">
+    <div class="step-title">2. Renseigner les consommables</div>
+    <div class="room-banner">
+      <div class="label">Vous enregistrez pour :</div>
+      <div class="value" id="confirm-room-label">-</div>
+    </div>
+    <form id="traca-form" onsubmit="submitTracaForm(event)">
+      <div class="form-group">
+        <label class="form-label" for="input-date">Date du changement</label>
+        <input type="date" id="input-date" class="form-control" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-ref-tuyaux">Référence Tuyaux (fixe)</label>
+        <input type="text" id="input-ref-tuyaux" class="form-control" value="MP00349 (Dräger)" readonly required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Numéro d'inventaire Biomed du respi</label>
+        <span class="form-hint" id="respi-hint"></span>
+        <div class="respi-matrix-wrapper">
+          <div class="respi-col-headers">
+            <span>Respirateur</span>
+            <span>Numéro de lot<small>4,4,2 (ex: 1111,2222,33)</small></span>
+            <span>Péremption tuyaux<small>MM-AAAA (ex: 03-2028)</small></span>
+            <span>Tuyaux / Filtre Machine / Capnomètre / Mapelson</span>
+          </div>
+          <div id="fixed-respi-container" class="respi-rows-stack" style="display: none;"></div>
+          <div id="mobile-respi-container" class="respi-rows-stack" style="display: none;"></div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Signature (IDE ou IADE)</label>
+        <span class="form-hint">Choisissez le profil pour renseigner la colonne IDE (G) ou IADE (H).</span>
+        <div class="role-toggle-group">
+          <button type="button" class="btn-role active" id="btn-role-IDE" onclick="selectSignerRole('IDE')">IDE</button>
+          <button type="button" class="btn-role" id="btn-role-IADE" onclick="selectSignerRole('IADE')">IADE</button>
+        </div>
+        <select id="select-signature" class="form-control" required>
+          <option value="">Chargement de la liste...</option>
+        </select>
+      </div>
+      <p class="validation-msg" id="form-error-msg"></p>
+      <button type="submit" class="btn-submit" id="btn-submit">Enregistrer la traçabilité</button>
+    </form>
+  </div>
+</div>
+
+<!-- ONGLET 2: ÉTAT PAR SALLE -->
+<div id="tab2" class="tab-content">
+  <div class="timestamp-box">
+    <span id="timestamp-display"></span>
+    <button type="button" class="btn-refresh" onclick="fetchSheetData()">Actualiser</button>
+  </div>
+  <div class="table-wrapper">
+    <table class="synth-table">
+      <thead>
+        <tr>
+          <th>Salle SSPI</th>
+          <th>Dernière Date</th>
+          <th>Respirateur</th>
+          <th>Réf. Tuyaux</th>
+          <th>N° Lot</th>
+          <th>Péremption</th>
+          <th>Circuit / Piège</th>
+          <th>Signature</th>
+        </tr>
+      </thead>
+      <tbody id="synth-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div id="sync-status">Prêt</div>
+
+<script>
+const VALID_ID = "CHUnice";
+const VALID_PASS = "2974";
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwQo6rW3H6TTnPaFWLdpwnypXWQcXApxDwMZoLJtAmhkUpX3MBIYVUwBjlsQ5NwGDQy/exec";
+const SSPI_ROOMS = [
+  { sheetName: "SSPI Nord-NORD", buttonLabel: "SSPI Nord-NORD 🥶" },
+  { sheetName: "SSPI Nord", buttonLabel: "SSPI Nord 🏔️" },
+  { sheetName: "SSPI Sud", buttonLabel: "SSPI Sud 🌞" }
+];
+const DEFAULT_FIXED_NORD_NORD = [
+  "201050644 (Servo)",
+  "201050643 (Servo)",
+  "0305041 (Transport)"
+];
+const DEFAULT_REF_TUYAUX = "MP00349 (Dräger)";
+
+let selectedRoom = null;
+let selectedRole = "IDE";
+let fixedNordNordList = [...DEFAULT_FIXED_NORD_NORD];
+let mobileRespiList = [];
+let ideList = [];
+let iadeList = [];
+let sessionEntriesByRoom = {};
+
+function applyPortalAuth(authStorageKey, validId, validPass, overlayId = "login-overlay") {
   if (localStorage.getItem(authStorageKey) === "true") {
     const overlay = document.getElementById(overlayId);
     if (overlay) overlay.style.display = "none";
-    return;
+    return true;
   }
-
   const params = new URLSearchParams(window.location.search);
   const expectedToken = btoa(`${validId}:${validPass}`);
   if (params.get("from") === "app-pasteur" && params.get("auth") === expectedToken) {
@@ -1436,12 +581,680 @@
     history.replaceState(null, "", window.location.pathname);
     const overlay = document.getElementById(overlayId);
     if (overlay) overlay.style.display = "none";
+    return true;
+  }
+  return false;
+}
+
+function checkAuthOnLoad() {
+  if (!applyPortalAuth("traca_respi_sspi_auth", VALID_ID, VALID_PASS, "login-overlay")) {
+    const savedAuth = localStorage.getItem("traca_respi_sspi_auth");
+    if (savedAuth === "true") {
+      document.getElementById("login-overlay").style.display = "none";
+    }
   }
 }
-document.addEventListener("DOMContentLoaded", () => {
-  applyPortalAuth("traca_respi_sspi_auth", "CHUnice", "2974");
-});
 
-  </script>
+function handleLogin(event) {
+  event.preventDefault();
+  const inputId = document.getElementById("auth-id").value.trim();
+  const inputPass = document.getElementById("auth-pass").value.trim();
+  const remember = document.getElementById("remember-me").checked;
+  const errorMsg = document.getElementById("login-error");
+  if (inputId === VALID_ID && inputPass === VALID_PASS) {
+    if (remember) {
+      localStorage.setItem("traca_respi_sspi_auth", "true");
+    }
+    errorMsg.style.display = "none";
+    document.getElementById("login-overlay").style.display = "none";
+  } else {
+    errorMsg.style.display = "block";
+  }
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll(".tab-btn").forEach(btn => btn.classList.remove("active"));
+  document.querySelectorAll(".tab-content").forEach(content => content.classList.remove("active"));
+  if (tabId === "tab1") {
+    document.getElementById("btn-tab1").classList.add("active");
+  } else if (tabId === "tab2") {
+    document.getElementById("btn-tab2").classList.add("active");
+    fetchSheetData();
+  }
+  document.getElementById(tabId).classList.add("active");
+}
+
+function renderSspiRooms() {
+  const grid = document.getElementById("rooms-grid");
+  grid.innerHTML = "";
+  SSPI_ROOMS.forEach(roomObj => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn-option";
+    btn.innerText = roomObj.buttonLabel;
+    btn.onclick = () => selectRoom(roomObj.sheetName, btn);
+    grid.appendChild(btn);
+  });
+}
+
+function selectRoom(room, btn) {
+  document.querySelectorAll("#rooms-grid .btn-option").forEach(b => b.classList.remove("selected"));
+  btn.classList.add("selected");
+  selectedRoom = room;
+  const roomObj = SSPI_ROOMS.find(r => r.sheetName === room);
+  document.getElementById("confirm-room-label").innerText = roomObj ? roomObj.buttonLabel : room;
+  document.getElementById("form-box").style.display = "block";
+  document.getElementById("form-error-msg").style.display = "none";
+  const dateInput = document.getElementById("input-date");
+  if (!dateInput.value) {
+    dateInput.value = new Date().toISOString().slice(0, 10);
+  }
+  renderRespiInputsForRoom(room);
+}
+
+function createRowCells(prefix, idx) {
+  const lotId = `${prefix}-lot-${idx}`;
+  const perempId = `${prefix}-peremp-${idx}`;
+  const valId = `${prefix}-check-${idx}`;
+
+  const lotInput = document.createElement("input");
+  lotInput.type = "text";
+  lotInput.id = lotId;
+  lotInput.className = "form-control";
+  lotInput.placeholder = "1111,2222,33";
+  lotInput.maxLength = 12;
+  lotInput.inputMode = "numeric";
+  lotInput.oninput = function() { formatLotInput(this); };
+
+  const perempInput = document.createElement("input");
+  perempInput.type = "text";
+  perempInput.id = perempId;
+  perempInput.className = "form-control";
+  perempInput.placeholder = "MM-AAAA";
+  perempInput.maxLength = 7;
+  perempInput.inputMode = "numeric";
+  perempInput.oninput = function() { formatPeremptionInput(this); };
+
+  const yesNoWrap = document.createElement("div");
+  yesNoWrap.className = "row-yesno-group";
+
+  const hiddenVal = document.createElement("input");
+  hiddenVal.type = "hidden";
+  hiddenVal.id = valId;
+  hiddenVal.value = "";
+
+  const btnOui = document.createElement("button");
+  btnOui.type = "button";
+  btnOui.className = "btn-row-yesno";
+  btnOui.innerText = "Oui";
+
+  const btnNon = document.createElement("button");
+  btnNon.type = "button";
+  btnNon.className = "btn-row-yesno";
+  btnNon.innerText = "Non";
+
+  btnOui.onclick = function() {
+    hiddenVal.value = "Oui";
+    btnOui.classList.add("active-oui");
+    btnNon.classList.remove("active-non");
+  };
+  btnNon.onclick = function() {
+    hiddenVal.value = "Non";
+    btnNon.classList.add("active-non");
+    btnOui.classList.remove("active-oui");
+  };
+
+  yesNoWrap.appendChild(btnOui);
+  yesNoWrap.appendChild(btnNon);
+  yesNoWrap.appendChild(hiddenVal);
+
+  return {
+    lotInput,
+    perempInput,
+    yesNoWrap,
+    hiddenVal,
+    setDisabled(disabled) {
+      lotInput.disabled = disabled;
+      perempInput.disabled = disabled;
+      btnOui.disabled = disabled;
+      btnNon.disabled = disabled;
+    }
+  };
+}
+
+function findDefaultRespiForSlot(room, slotIndex) {
+  if (!Array.isArray(mobileRespiList) || mobileRespiList.length === 0) return "";
+  const targetNumber = room === "SSPI Sud" ? slotIndex + 6 : slotIndex + 1;
+  const numStr = String(targetNumber);
+  const explicitMatch = mobileRespiList.find(item => {
+    const text = String(item || "").trim();
+    const bracketMatch = text.match(/^\[(\d+)\]/);
+    if (bracketMatch && bracketMatch[1] === numStr) return true;
+    const prefixMatch = text.match(/^(?:respi(?:rateur)?\s*)?0?(\d+)(?:\s*[\-\)\:\.]|\s|$)/i);
+    return prefixMatch && prefixMatch[1] === numStr;
+  });
+  if (explicitMatch) return explicitMatch;
+  const fallbackIndex = room === "SSPI Sud" ? slotIndex + 5 : slotIndex;
+  return mobileRespiList[fallbackIndex] || "";
+}
+
+function renderRespiInputsForRoom(room) {
+  const fixedContainer = document.getElementById("fixed-respi-container");
+  const mobileContainer = document.getElementById("mobile-respi-container");
+  const hintEl = document.getElementById("respi-hint");
+
+  if (room === "SSPI Nord-NORD") {
+    hintEl.innerText = "Liste fixe des 3 respirateurs de SSPI Nord-NORD : cochez les respirateurs présents et renseignez lot, péremption et Oui/Non par ligne.";
+    fixedContainer.style.display = "flex";
+    mobileContainer.style.display = "none";
+    fixedContainer.innerHTML = "";
+    fixedNordNordList.forEach((respi, idx) => {
+      const cbId = `fixed-respi-cb-${idx}`;
+      const row = document.createElement("div");
+      row.className = "respi-row-line";
+
+      const respiCell = document.createElement("div");
+      respiCell.className = "respi-selector-cell";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.id = cbId;
+      cb.value = respi;
+      cb.checked = true;
+      const label = document.createElement("label");
+      label.htmlFor = cbId;
+      label.innerText = respi;
+      respiCell.appendChild(cb);
+      respiCell.appendChild(label);
+
+      const cells = createRowCells("fixed-respi", idx);
+      cb.onchange = () => cells.setDisabled(!cb.checked);
+
+      row.appendChild(respiCell);
+      row.appendChild(cells.lotInput);
+      row.appendChild(cells.perempInput);
+      row.appendChild(cells.yesNoWrap);
+      fixedContainer.appendChild(row);
+    });
+  } else {
+    const rangeLabel = room === "SSPI Sud" ? "[6] à [10]" : "[1] à [5]";
+    hintEl.innerText = `Jusqu'à 5 respirateurs mobiles pour ${room} (pré-sélection ${rangeLabel}, cochez ceux présents) avec lot, péremption et Oui/Non par ligne.`;
+    fixedContainer.style.display = "none";
+    mobileContainer.style.display = "flex";
+    mobileContainer.innerHTML = "";
+    for (let i = 0; i < 5; i++) {
+      const cbId = `mobile-respi-cb-${i}`;
+      const selId = `mobile-respi-sel-${i}`;
+      const row = document.createElement("div");
+      row.className = "respi-row-line";
+
+      const respiCell = document.createElement("div");
+      respiCell.className = "respi-selector-cell";
+      const preselectedValue = findDefaultRespiForSlot(room, i);
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.id = cbId;
+      cb.checked = i === 0 || Boolean(preselectedValue);
+      cb.title = `Inclure le respirateur ${i + 1}`;
+
+      const sel = document.createElement("select");
+      sel.className = "form-control";
+      sel.id = selId;
+      const defaultOpt = document.createElement("option");
+      defaultOpt.value = "";
+      defaultOpt.innerText = i === 0 ? "-- Respirateur 1 (obligatoire) --" : `-- Respirateur ${i + 1} (optionnel) --`;
+      sel.appendChild(defaultOpt);
+      mobileRespiList.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item;
+        opt.innerText = item;
+        sel.appendChild(opt);
+      });
+      if (preselectedValue) sel.value = preselectedValue;
+
+      respiCell.appendChild(cb);
+      respiCell.appendChild(sel);
+
+      const cells = createRowCells("mobile-respi", i);
+      const syncRowState = () => {
+        const enabled = cb.checked;
+        sel.disabled = !enabled;
+        cells.setDisabled(!enabled);
+      };
+      cb.onchange = syncRowState;
+      syncRowState();
+
+      row.appendChild(respiCell);
+      row.appendChild(cells.lotInput);
+      row.appendChild(cells.perempInput);
+      row.appendChild(cells.yesNoWrap);
+      mobileContainer.appendChild(row);
+    }
+  }
+}
+
+function selectSignerRole(role) {
+  selectedRole = role;
+  document.getElementById("btn-role-IDE").classList.toggle("active", role === "IDE");
+  document.getElementById("btn-role-IADE").classList.toggle("active", role === "IADE");
+  refreshSignerDropdown();
+}
+
+function refreshSignerDropdown() {
+  const list = selectedRole === "IDE" ? ideList : iadeList;
+  const placeholder = selectedRole === "IDE" ? "-- Sélectionner l'IDE --" : "-- Sélectionner l'IADE --";
+  populateDropdown("select-signature", list, placeholder);
+}
+
+function formatLotInput(input) {
+  const digits = input.value.replace(/\D/g, "").slice(0, 10);
+  let formatted = digits;
+  if (digits.length > 4 && digits.length <= 8) {
+    formatted = `${digits.slice(0, 4)},${digits.slice(4)}`;
+  } else if (digits.length > 8) {
+    formatted = `${digits.slice(0, 4)},${digits.slice(4, 8)},${digits.slice(8, 10)}`;
+  }
+  input.value = formatted;
+  const isValid = /^\d{4},\d{4},\d{2}$/.test(formatted);
+  input.classList.toggle("valid", isValid);
+  input.classList.toggle("invalid", formatted.length > 0 && !isValid);
+}
+
+function isPeremptionExpired(peremptionStr) {
+  const match = peremptionStr.match(/^(0[1-9]|1[0-2])-(20\d{2})$/);
+  if (!match) return false;
+  const month = parseInt(match[1], 10);
+  const year = parseInt(match[2], 10);
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const currentMonth = now.getMonth() + 1;
+  return year < currentYear || (year === currentYear && month < currentMonth);
+}
+
+function formatPeremptionInput(input) {
+  const digits = input.value.replace(/\D/g, "").slice(0, 6);
+  let formatted = digits;
+  if (digits.length > 2) formatted = `${digits.slice(0, 2)}-${digits.slice(2, 6)}`;
+  input.value = formatted;
+  const validFormat = /^(0[1-9]|1[0-2])-20\d{2}$/.test(formatted);
+  const expired = validFormat && isPeremptionExpired(formatted);
+  const isValid = validFormat && !expired;
+  input.classList.toggle("valid", isValid);
+  input.classList.toggle("invalid", formatted.length > 0 && !isValid);
+}
+
+function formatFrenchDate(isoDateStr) {
+  if (!isoDateStr) return "";
+  const [y, m, d] = isoDateStr.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric"
+  });
+}
+
+function collectRespiratorEntries(room) {
+  const entries = [];
+  const seenRespi = new Set();
+
+  if (room === "SSPI Nord-NORD") {
+    for (let idx = 0; idx < fixedNordNordList.length; idx++) {
+      const cb = document.getElementById(`fixed-respi-cb-${idx}`);
+      const lotInp = document.getElementById(`fixed-respi-lot-${idx}`);
+      const perempInp = document.getElementById(`fixed-respi-peremp-${idx}`);
+      const checkInp = document.getElementById(`fixed-respi-check-${idx}`);
+      if (!cb || !cb.checked) continue;
+      const respi = cb.value;
+      const lot = (lotInp ? lotInp.value : "").trim();
+      const peremption = (perempInp ? perempInp.value : "").trim();
+      const tuyauxFiltre = checkInp ? checkInp.value : "";
+
+      if (!/^\d{4},\d{4},\d{2}$/.test(lot)) {
+        return { error: `N° de lot invalide pour ${respi} (attendu: 4,4,2 chiffres).`, focusEl: lotInp };
+      }
+      if (!/^(0[1-9]|1[0-2])-20\d{2}$/.test(peremption)) {
+        return { error: `Péremption invalide pour ${respi} (attendu: MM-AAAA).`, focusEl: perempInp };
+      }
+      if (isPeremptionExpired(peremption)) {
+        return { error: `La péremption (${peremption}) est dépassée pour ${respi}.`, focusEl: perempInp };
+      }
+      if (!tuyauxFiltre) {
+        return { error: `Veuillez sélectionner Oui ou Non pour ${respi}.` };
+      }
+      entries.push({ respi, lot, peremption, tuyauxFiltre });
+    }
+    if (entries.length === 0) {
+      return { error: "Veuillez cocher au moins un respirateur pour SSPI Nord-NORD." };
+    }
+    return { entries };
+  }
+
+  for (let i = 0; i < 5; i++) {
+    const cb = document.getElementById(`mobile-respi-cb-${i}`);
+    const sel = document.getElementById(`mobile-respi-sel-${i}`);
+    const lotInp = document.getElementById(`mobile-respi-lot-${i}`);
+    const perempInp = document.getElementById(`mobile-respi-peremp-${i}`);
+    const checkInp = document.getElementById(`mobile-respi-check-${i}`);
+    if (cb && !cb.checked) {
+      if (i === 0) return { error: "Veuillez cocher et sélectionner le 1er respirateur.", focusEl: cb };
+      continue;
+    }
+    const respi = sel ? sel.value : "";
+    if (!respi) {
+      return {
+        error: i === 0 ? "Veuillez sélectionner le 1er respirateur." : `Veuillez sélectionner un respirateur ou décocher l'emplacement ${i + 1}.`,
+        focusEl: sel
+      };
+    }
+    if (seenRespi.has(respi)) {
+      return { error: `Le respirateur "${respi}" est sélectionné plusieurs fois.`, focusEl: sel };
+    }
+    seenRespi.add(respi);
+    const lot = (lotInp ? lotInp.value : "").trim();
+    const peremption = (perempInp ? perempInp.value : "").trim();
+    const tuyauxFiltre = checkInp ? checkInp.value : "";
+
+    if (!/^\d{4},\d{4},\d{2}$/.test(lot)) {
+      return { error: `N° de lot invalide pour ${respi} (attendu: 4,4,2 chiffres).`, focusEl: lotInp };
+    }
+    if (!/^(0[1-9]|1[0-2])-20\d{2}$/.test(peremption)) {
+      return { error: `Péremption invalide pour ${respi} (attendu: MM-AAAA).`, focusEl: perempInp };
+    }
+    if (isPeremptionExpired(peremption)) {
+      return { error: `La péremption (${peremption}) est dépassée pour ${respi}.`, focusEl: perempInp };
+    }
+    if (!tuyauxFiltre) {
+      return { error: `Veuillez sélectionner Oui ou Non pour ${respi}.`, focusEl: sel };
+    }
+    entries.push({ respi, lot, peremption, tuyauxFiltre });
+  }
+  if (entries.length === 0) {
+    return { error: "Veuillez cocher et renseigner au moins un respirateur." };
+  }
+  return { entries };
+}
+
+function parseEntryDate(dateStr) {
+  if (!dateStr) return null;
+  const isoMatch = String(dateStr).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoMatch) return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+  const slashMatch = String(dateStr).trim().match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if (slashMatch) return new Date(Number(slashMatch[3]), Number(slashMatch[2]) - 1, Number(slashMatch[1]));
+  const monthsFr = {
+    janvier: 0, février: 1, fevrier: 1, mars: 2, avril: 3, mai: 4, juin: 5,
+    juillet: 6, août: 7, aout: 7, septembre: 8, octobre: 9, novembre: 10, décembre: 11,
+    decembre: 11
+  };
+  const frMatch = String(dateStr).trim().toLowerCase().match(/^(\d{1,2})\s+([a-zéûôà]+)\s+(\d{4})$/);
+  if (frMatch && monthsFr[frMatch[2]] !== undefined) {
+    return new Date(Number(frMatch[3]), monthsFr[frMatch[2]], Number(frMatch[1]));
+  }
+  const fallback = new Date(dateStr);
+  return isNaN(fallback.getTime()) ? null : fallback;
+}
+
+function getDaysElapsed(dateStr) {
+  const parsed = parseEntryDate(dateStr);
+  if (!parsed) return null;
+  const now = new Date();
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const entryMidnight = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  return Math.floor((todayMidnight - entryMidnight) / (1000 * 60 * 60 * 24));
+}
+
+function recordSessionRoomEntries(room, rows) {
+  if (!room || !Array.isArray(rows) || rows.length === 0) return;
+  const latestDateStr = rows[0].date || "";
+  const parsedLatest = parseEntryDate(latestDateStr);
+  if (!Array.isArray(sessionEntriesByRoom[room])) {
+    sessionEntriesByRoom[room] = [];
+  }
+  const existingParsed = sessionEntriesByRoom[room].length > 0 ? parseEntryDate(sessionEntriesByRoom[room][0].date) : null;
+  if (existingParsed && parsedLatest) {
+    if (parsedLatest.getTime() > existingParsed.getTime()) {
+      sessionEntriesByRoom[room] = [];
+    } else if (parsedLatest.getTime() < existingParsed.getTime()) {
+      return;
+    }
+  } else if (latestDateStr && sessionEntriesByRoom[room].length > 0 && sessionEntriesByRoom[room][0].date !== latestDateStr) {
+    sessionEntriesByRoom[room] = [];
+  }
+  rows.forEach(r => {
+    const sig = r.signature || [r.sigIde, r.sigIade].filter(Boolean).join("/");
+    sessionEntriesByRoom[room].push({
+      date: r.date || "",
+      respi: r.respi || "",
+      refTuyaux: r.refTuyaux || DEFAULT_REF_TUYAUX,
+      lot: r.lot || "",
+      peremption: r.peremption || "",
+      tuyauxFiltre: r.tuyauxFiltre || "",
+      signature: sig
+    });
+  });
+}
+
+function submitTracaForm(event) {
+  event.preventDefault();
+  const errorMsg = document.getElementById("form-error-msg");
+  errorMsg.style.display = "none";
+  if (!selectedRoom) {
+    showFormError("Veuillez sélectionner une salle SSPI.");
+    return;
+  }
+  const collected = collectRespiratorEntries(selectedRoom);
+  if (collected.error) {
+    showFormError(collected.error);
+    if (collected.focusEl) collected.focusEl.focus();
+    return;
+  }
+  const isoDate = document.getElementById("input-date").value;
+  const refTuyaux = document.getElementById("input-ref-tuyaux").value.trim() || DEFAULT_REF_TUYAUX;
+  const signerName = document.getElementById("select-signature").value;
+  if (!signerName) {
+    showFormError(`Veuillez sélectionner un nom pour ${selectedRole}.`);
+    return;
+  }
+  const formattedDate = formatFrenchDate(isoDate);
+  const rows = collected.entries.map(item => ({
+    date: formattedDate,
+    respi: item.respi,
+    refTuyaux,
+    lot: item.lot,
+    peremption: item.peremption,
+    tuyauxFiltre: item.tuyauxFiltre,
+    sigIde: selectedRole === "IDE" ? signerName : "",
+    sigIade: selectedRole === "IADE" ? signerName : ""
+  }));
+  recordSessionRoomEntries(selectedRoom, rows);
+
+  const submitBtn = document.getElementById("btn-submit");
+  submitBtn.disabled = true;
+  document.getElementById("sync-status").innerText = "Enregistrement...";
+
+  const formData = new URLSearchParams();
+  formData.append("room", selectedRoom);
+  formData.append("rowsJson", JSON.stringify(rows));
+
+  fetch(SCRIPT_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: formData.toString()
+  })
+    .then(() => {
+      document.getElementById("sync-status").innerText = `Enregistré (${selectedRoom}) !`;
+      alert(`Traçabilité enregistrée (${rows.length} ligne(s)) pour ${selectedRoom} !`);
+      resetFormAfterSubmit();
+      setTimeout(fetchSheetData, 1500);
+    })
+    .catch(err => {
+      console.error("Erreur d'envoi :", err);
+      document.getElementById("sync-status").innerText = "Erreur de synchronisation";
+      showFormError("Erreur réseau lors de l'enregistrement. Vérifiez votre connexion.");
+    })
+    .finally(() => {
+      submitBtn.disabled = false;
+    });
+}
+
+function showFormError(msg) {
+  const errorMsg = document.getElementById("form-error-msg");
+  errorMsg.innerText = msg;
+  errorMsg.style.display = "block";
+}
+
+function resetFormAfterSubmit() {
+  document.getElementById("select-signature").value = "";
+  if (selectedRoom) renderRespiInputsForRoom(selectedRoom);
+}
+
+function fetchSheetData() {
+  if (!SCRIPT_URL || SCRIPT_URL === "VOTRE_URL_APPS_SCRIPT_SSPI_ICI") {
+    document.getElementById("sync-status").innerText = "URL Script SSPI à configurer";
+    return;
+  }
+  document.getElementById("sync-status").innerText = "Synchronisation...";
+  fetch(SCRIPT_URL)
+    .then(response => response.json())
+    .then(data => {
+      if (Array.isArray(data.fixedNordNordRespi) && data.fixedNordNordRespi.length > 0) {
+        fixedNordNordList = data.fixedNordNordRespi;
+      }
+      if (Array.isArray(data.respiSspiList)) mobileRespiList = data.respiSspiList;
+      if (Array.isArray(data.ideList)) ideList = data.ideList;
+      if (Array.isArray(data.iadeList)) iadeList = data.iadeList;
+      if (data.fixedRefTuyaux) document.getElementById("input-ref-tuyaux").value = data.fixedRefTuyaux;
+      if (selectedRoom) renderRespiInputsForRoom(selectedRoom);
+      refreshSignerDropdown();
+      if (data.latestByRoom || data.entriesByRoom || data.rowsByRoom) {
+        updateSynthTable(data.latestByRoom, data.entriesByRoom || data.rowsByRoom);
+      }
+      document.getElementById("sync-status").innerText = "À jour";
+    })
+    .catch(err => {
+      console.error("Erreur de récupération :", err);
+      document.getElementById("sync-status").innerText = "Hors ligne";
+    });
+}
+
+function populateDropdown(selectId, items, placeholder) {
+  const select = document.getElementById(selectId);
+  const currentVal = select.value;
+  select.innerHTML = `<option value="">${placeholder}</option>`;
+  items.forEach(item => {
+    const opt = document.createElement("option");
+    opt.value = item;
+    opt.innerText = item;
+    select.appendChild(opt);
+  });
+  if (currentVal && items.includes(currentVal)) select.value = currentVal;
+}
+
+function renderSynthTableSkeleton() {
+  const tbody = document.getElementById("synth-tbody");
+  tbody.innerHTML = "";
+  SSPI_ROOMS.forEach(roomObj => {
+    const tr = document.createElement("tr");
+    tr.id = `row-empty-${roomObj.sheetName}`;
+    const tdRoom = document.createElement("td");
+    tdRoom.style.fontWeight = "bold";
+    tdRoom.innerText = roomObj.buttonLabel;
+    tr.appendChild(tdRoom);
+    for (let i = 0; i < 7; i++) {
+      const td = document.createElement("td");
+      td.innerText = "-";
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  });
+}
+
+function buildSingleRoomRow(roomLabel, info) {
+  const tr = document.createElement("tr");
+  const tdRoom = document.createElement("td");
+  tdRoom.style.fontWeight = "bold";
+  tdRoom.innerText = roomLabel;
+  tr.appendChild(tdRoom);
+
+  const tdDate = document.createElement("td");
+  const daysElapsed = getDaysElapsed(info.date);
+  const isCircuitOverdue = daysElapsed !== null && daysElapsed >= 8;
+  if (!info.date) {
+    tdDate.innerText = "-";
+  } else if (isCircuitOverdue) {
+    tdDate.innerHTML = `${info.date} <span class="badge-warn">${daysElapsed} j</span>`;
+  } else {
+    tdDate.innerText = info.date;
+  }
+  tr.appendChild(tdDate);
+
+  const tdRespi = document.createElement("td");
+  tdRespi.innerText = info.respi || "-";
+  tr.appendChild(tdRespi);
+
+  const tdRef = document.createElement("td");
+  tdRef.innerText = info.refTuyaux || DEFAULT_REF_TUYAUX;
+  tr.appendChild(tdRef);
+
+  const tdLot = document.createElement("td");
+  tdLot.innerText = info.lot || "-";
+  tr.appendChild(tdLot);
+
+  const tdPeremp = document.createElement("td");
+  tdPeremp.innerText = info.peremption || "-";
+  tr.appendChild(tdPeremp);
+
+  const tdCheck = document.createElement("td");
+  if (!info.tuyauxFiltre) {
+    tdCheck.innerText = "-";
+  } else if (info.tuyauxFiltre === "Oui") {
+    tdCheck.innerHTML = '<span class="badge-ok">Oui</span>';
+  } else {
+    tdCheck.innerHTML = `<span class="badge-ko">${info.tuyauxFiltre}</span>`;
+  }
+  tr.appendChild(tdCheck);
+
+  const tdSig = document.createElement("td");
+  tdSig.innerText = info.signature || "-";
+  tr.appendChild(tdSig);
+
+  return tr;
+}
+
+function updateSynthTable(latestByRoom, entriesByRoom) {
+  const tbody = document.getElementById("synth-tbody");
+  tbody.innerHTML = "";
+  SSPI_ROOMS.forEach(roomObj => {
+    const room = roomObj.sheetName;
+    let list = [];
+    if (entriesByRoom && Array.isArray(entriesByRoom[room]) && entriesByRoom[room].length > 0) {
+      list = entriesByRoom[room];
+    } else if (Array.isArray(sessionEntriesByRoom[room]) && sessionEntriesByRoom[room].length > 0) {
+      list = sessionEntriesByRoom[room];
+    } else if (latestByRoom && latestByRoom[room]) {
+      list = [latestByRoom[room]];
+    }
+    if (list.length === 0) {
+      tbody.appendChild(buildSingleRoomRow(roomObj.buttonLabel, {}));
+    } else {
+      list.forEach(info => tbody.appendChild(buildSingleRoomRow(roomObj.buttonLabel, info || {})));
+    }
+  });
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  checkAuthOnLoad();
+  renderSspiRooms();
+  renderSynthTableSkeleton();
+  const today = new Date().toLocaleDateString("fr-FR", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric"
+  });
+  document.getElementById("timestamp-display").innerText = "Date du jour : " + today;
+  document.getElementById("input-date").value = new Date().toISOString().slice(0, 10);
+  fetchSheetData();
+});
+</script>
 </body>
 </html>
